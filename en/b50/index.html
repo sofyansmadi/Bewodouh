@@ -113,7 +113,6 @@ footer .links a{text-decoration:underline;text-underline-offset:3px}
 
     <div class="cta-row" id="ctaRow"><a class="btn" id="heroCta" href="/en/sales-page/?package=%D8%A7%D8%B3%D8%AA%D8%B4%D8%A7%D8%B1%D8%A9%20%D8%B3%D8%B1%D9%8A%D8%B9%D8%A9&promo=B50#booking-form" data-track="hero_cta">Book your first session</a></div>
     <p class="micro">Pay by card · No commitment to further sessions</p>
-    <span class="deadline" id="deadline">Offer ends 29 November 2026<span id="left"></span></span>
     <p class="fine" id="fine">Offer applies to one first paid session per person (by email address) on the “Quick Consultation” package only, and cannot be combined with another code.</p>
   </div>
 </section>
@@ -135,7 +134,7 @@ footer .links a{text-decoration:underline;text-underline-offset:3px}
 
 <section class="band" aria-labelledby="faqH"><div class="wrap">
   <h2 id="faqH">Frequently asked questions</h2>
-  <div class="faq"><details><summary>Who is this offer for?</summary><p>One first paid session per person (determined by email address) on the “Quick Consultation” package, until 29 November 2026.</p></details><details><summary>How do I use code B50?</summary><p>It is applied automatically when you book from this page. You can also type it in the “Promo code” field on the booking page.</p></details><details><summary>Is my session confidential?</summary><p>We protect your data and treat your session as confidential. Details are in our Privacy Policy.</p></details><details><summary>What if I need more sessions?</summary><p>They stay at the regular price and there is no obligation. You decide after your first session.</p></details><details><summary>Is this an emergency service?</summary><p>No. If you or someone you know is in immediate danger, contact your local emergency services right away (Jordan: 911).</p></details></div>
+  <div class="faq"><details><summary>Who is this offer for?</summary><p>One first paid session per person (determined by email address) on the “Quick Consultation” package.</p></details><details><summary>How do I use code B50?</summary><p>It is applied automatically when you book from this page. You can also type it in the “Promo code” field on the booking page.</p></details><details><summary>Is my session confidential?</summary><p>We protect your data and treat your session as confidential. Details are in our Privacy Policy.</p></details><details><summary>What if I need more sessions?</summary><p>They stay at the regular price and there is no obligation. You decide after your first session.</p></details><details><summary>Is this an emergency service?</summary><p>No. If you or someone you know is in immediate danger, contact your local emergency services right away (Jordan: 911).</p></details></div>
 </div></section>
 
 <section class="final" id="final"><div class="wrap">
@@ -156,7 +155,7 @@ footer .links a{text-decoration:underline;text-underline-offset:3px}
 <script>
 (function(){
   var SUPA='https://vhsdhskynuwfloonjfec.supabase.co', KEY='sb_publishable_x9K72kDpiGOXcCG2uNqXJg_I80x7-Mb';
-  var LANG='en', END=Date.parse('2026-11-29T23:00:00Z');
+  var LANG='en', END=Infinity;
   var $=function(id){return document.getElementById(id)};
   var AR=LANG==='ar', dig=function(n){n=String(n);return AR?n.replace(/\d/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d]}):n};
   var money=function(v){v=Math.round(Number(v)*100)/100;return '$'+(Number.isInteger(v)?v:v.toFixed(2))};
@@ -167,16 +166,9 @@ footer .links a{text-decoration:underline;text-underline-offset:3px}
     if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText('B50').then(done,done); else done();
   });
 
-  // days left
-  function left(){
-    var ms=END-Date.now(); if(ms<=0) return '';
-    var d=Math.ceil(ms/864e5);
-    return ' · '+(d<=1?'Ends today':(AR?' ':'')+dig(d)+' '+(d===1?'day left':'days left'));
-  }
-  $('left').textContent=left();
 
   function expire(){
-    $('offer').style.display='none'; $('ctaRow').style.display='none'; $('deadline').style.display='none'; $('fine').style.display='none';
+    $('offer').style.display='none'; $('ctaRow').style.display='none'; $('fine').style.display='none';
     document.querySelector('.micro').style.display='none'; $('expired').style.display='block'; $('sticky').style.display='none';
     document.querySelector('.tag').style.display='none';
   }
