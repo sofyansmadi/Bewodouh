@@ -572,6 +572,6 @@ if (isRunningInApp()) {
 (function(){
   if (window.BWTrack || document.querySelector('script[data-bw-tracking]')) return;
   var s = document.createElement('script');
-  s.src = '/tracking.js?v=1'; s.async = true; s.setAttribute('data-bw-tracking', '1');
+  s.src = '/tracking.js?v=2'; s.async = true; s.setAttribute('data-bw-tracking', '1');
   document.head.appendChild(s);
 })();

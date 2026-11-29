@@ -18,7 +18,7 @@
   if (window.BWTrack) return;
 
   var CFG = {
-    meta_pixel_id: '',            // مثال: 1234567890123456
+    meta_pixel_id: '3109214896088068', // بكسل bewoduh
     tiktok_pixel_id: '',          // مثال: CABCDEF1234567890
     snap_pixel_id: '',            // مثال: 1a2b3c4d-....
     ga4_id: '',                   // مثال: G-ABCDE12345
@@ -113,6 +113,7 @@
     if (loaded) return; loaded = true;
     if (CFG.meta_pixel_id) {
       !function (f, b, e, v, n, t, s) { if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); }; if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = '2.0'; n.queue = []; t = b.createElement(e); t.async = !0; t.src = v; s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s); }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+      fbq('set', 'autoConfig', false, CFG.meta_pixel_id); // موقع صحة نفسية: لا جمع تلقائي لنقرات الأزرار أو بيانات الصفحة
       fbq('init', CFG.meta_pixel_id); fbq('track', 'PageView');
     }
     if (CFG.tiktok_pixel_id) {
