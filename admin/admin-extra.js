@@ -162,12 +162,93 @@
   const isCardPaid = (b, amount) => amount > 0 && b.payment_method !== 'cliq' && b.payment_method !== 'free';
   function cardFee(amount, st) { return amount * (st.pct / 100) + st.fixed; }
   // الحصيلة: الإيراد − عمولة الدفع − أتعاب الأخصائيين = ربح المنصة (قبل المصاريف التشغيلية)
-  function profitModel(paid, amountOf, specFees, st) {
+  // actual: Map(booking_id → عمولة فعلية بالدولار) من ملف Stripe المستورد؛ ما لا يوجد له رقم فعلي يُقدَّر بالنسبة.
+  function profitModel(paid, amountOf, specFees, st, actual, otherFees) {
     const revenue = paid.reduce((s, b) => s + amountOf(b), 0);
     const card = paid.filter(b => isCardPaid(b, amountOf(b)));
-    const payFees = card.reduce((s, b) => s + cardFee(amountOf(b), st), 0);
+    let exactN = 0;
+    const cardFees = card.reduce((s, b) => { const a = actual && actual.get(b.id); if (a != null) { exactN++; return s + a; } return s + cardFee(amountOf(b), st); }, 0);
+    const other = otherFees || 0;
+    const payFees = cardFees + other;
     const net = revenue - payFees - specFees;
-    return { revenue, cardN: card.length, payFees, specFees, net, margin: revenue > 0 ? net / revenue * 100 : 0 };
+    return { revenue, cardN: card.length, exactN, other, payFees, specFees, net, margin: revenue > 0 ? net / revenue * 100 : 0 };
+  }
+
+  /* ---------- استيراد عمولات Stripe الفعلية من ملف Balance (CSV) ---------- */
+  function parseCsv(text) {
+    text = String(text || '').replace(/^﻿/, '');
+    const rows = []; let row = [], cur = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+      else if (c === '"') q = true;
+      else if (c === ',') { row.push(cur); cur = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cur); cur = ''; if (row.some(x => x !== '')) rows.push(row); row = []; }
+      else cur += c;
+    }
+    row.push(cur); if (row.some(x => x !== '')) rows.push(row);
+    return rows;
+  }
+  const CHARGE_TYPES = ['charge', 'payment'], REFUND_TYPES = ['refund', 'payment_refund'], FEE_TYPES = ['stripe_fee', 'network_cost', 'billing_fee'];
+  // يحوّل ملف Balance transactions إلى صفوف جاهزة للحفظ. يتجاهل التحويلات للبنك (payout) وغيرها.
+  function parseStripeBalance(text) {
+    const rows = parseCsv(text);
+    if (rows.length < 2) throw new Error('الملف فارغ.');
+    const h = rows[0].map(x => x.trim().toLowerCase());
+    const ix = (...names) => { for (const n of names) { const i = h.indexOf(n); if (i >= 0) return i; } return -1; };
+    const c = { id: ix('id'), type: ix('type'), source: ix('source'), amount: ix('amount'), fee: ix('fee'), net: ix('net'), cur: ix('currency'), at: ix('created (utc)', 'created'), desc: ix('description'), cfa: ix('customer facing amount'), cfc: ix('customer facing currency') };
+    if (c.id < 0 || c.type < 0 || c.amount < 0 || c.fee < 0 || c.cur < 0 || c.at < 0) throw new Error('هذا ليس ملف Balance transactions من Stripe (الأعمدة id وType وAmount وFee وCurrency وCreated مطلوبة).');
+    const n = (v) => { const x = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return Number.isFinite(x) ? x : null; };
+    const out = []; let skipped = 0;
+    rows.slice(1).forEach(r => {
+      const type = (r[c.type] || '').trim().toLowerCase();
+      const kind = CHARGE_TYPES.includes(type) ? 'charge' : REFUND_TYPES.includes(type) ? 'refund' : FEE_TYPES.includes(type) ? 'other_fee' : null;
+      const id = (r[c.id] || '').trim(), amount = n(r[c.amount]), fee = n(r[c.fee]);
+      const at = new Date(String(r[c.at] || '').trim().replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(String(r[c.at] || '').trim()) ? '' : 'Z'));
+      if (!kind || !id || amount == null || fee == null || isNaN(at)) { skipped++; return; }
+      out.push({ txn_id: id, source_id: c.source >= 0 ? (r[c.source] || '').trim() || null : null, kind, amount, fee: kind === 'other_fee' ? Math.abs(amount) + fee : fee, net: n(r[c.net]) ?? amount - fee, currency: (r[c.cur] || '').trim().toUpperCase(), cf_amount: c.cfa >= 0 ? n(r[c.cfa]) : null, cf_currency: c.cfc >= 0 ? (r[c.cfc] || '').trim().toUpperCase() || null : null, txn_at: at.toISOString(), description: c.desc >= 0 ? (r[c.desc] || '').slice(0, 300) : null, fee_usd: null, booking_id: null });
+    });
+    // تحويل العمولة إلى دولار: بنفس عملة الدفع، أو بنسبة المبلغ الذي دفعه العميل بالدولار (يتضمن سعر تحويل العملة الفعلي)
+    const rated = out.filter(x => x.kind === 'charge' && x.currency !== 'USD' && x.cf_currency === 'USD' && x.cf_amount > 0 && x.amount > 0);
+    const avgRate = rated.length ? rated.reduce((s, x) => s + x.cf_amount, 0) / rated.reduce((s, x) => s + x.amount, 0) : null;
+    out.forEach(x => {
+      if (x.currency === 'USD') x.fee_usd = x.fee;
+      else if (x.kind === 'charge' && x.cf_currency === 'USD' && x.cf_amount > 0 && x.amount > 0) x.fee_usd = x.fee * (x.cf_amount / x.amount);
+      else if (avgRate) x.fee_usd = x.fee * avgRate;
+      x.usd_amount = x.currency === 'USD' ? x.amount : (x.cf_currency === 'USD' ? x.cf_amount : (avgRate ? x.amount * avgRate : null));
+    });
+    return { rows: out, skipped };
+  }
+  // يربط كل دفعة بطاقة بحجزها: نفس المبلغ بالدولار وأقرب وقت (حتى 72 ساعة)، بدون تكرار.
+  function matchChargesToBookings(charges, bookings, amountOf, alreadyMatched) {
+    const used = new Set(alreadyMatched || []);
+    const cands = bookings.filter(b => b.paid && isCardPaid(b, amountOf(b)));
+    let matched = 0;
+    charges.filter(x => x.kind === 'charge').sort((a, b) => new Date(a.txn_at) - new Date(b.txn_at)).forEach(x => {
+      if (x.booking_id) { matched++; return; }
+      if (x.usd_amount == null) return;
+      let best = null, bd = 72 * 3600e3;
+      cands.forEach(b => {
+        if (used.has(b.id) || Math.abs(amountOf(b) - x.usd_amount) > 0.011) return;
+        const d = Math.abs(new Date(x.txn_at) - new Date(b.created_at));
+        if (d <= bd) { bd = d; best = b; }
+      });
+      if (best) { x.booking_id = best.id; used.add(best.id); matched++; }
+    });
+    return matched;
+  }
+  async function loadActualFees() {
+    const res = { map: new Map(), other: [], charges: 0, last: null };
+    try {
+      const r = await sb().from('stripe_fees').select('txn_id, kind, booking_id, fee_usd, txn_at, imported_at').limit(10000);
+      if (r.error) throw r.error;
+      (r.data || []).forEach(x => {
+        if (!res.last || x.imported_at > res.last) res.last = x.imported_at;
+        if (x.kind === 'charge') { res.charges++; if (x.booking_id && x.fee_usd != null) res.map.set(x.booking_id, Number(x.fee_usd)); }
+        else if (x.kind === 'other_fee' && x.fee_usd != null) res.other.push({ usd: Number(x.fee_usd), at: new Date(x.txn_at).getTime() });
+      });
+    } catch (e) { console.warn('stripe_fees:', e); }
+    return res;
   }
   async function loadFeeSettings() {
     try {
@@ -212,7 +293,11 @@
     const fees = computeFees(core).filter(f => new Date(f.s.done_at).getTime() >= since);
     const feeSum = fees.reduce((s, f) => s + f.fee, 0);
     const feeSt = await loadFeeSettings();
-    const pm = profitModel(paid, core.amount, feeSum, feeSt);
+    const act = await loadActualFees();
+    const otherFees = act.other.filter(x => x.at >= since).reduce((s, x) => s + x.usd, 0);
+    const pm = profitModel(paid, core.amount, feeSum, feeSt, act.map, otherFees);
+    const allExact = pm.cardN > 0 && pm.exactN === pm.cardN, someExact = pm.exactN > 0;
+    const feeTag = allExact ? 'فعلية' : someExact ? 'فعلية جزئياً' : 'تقديري';
     const bkMap = Object.fromEntries(core.bookings.map(b => [b.id, b]));
     const heldSessions = core.sessions.filter(x => x.status !== 'scheduled' && x.done_at && new Date(x.done_at).getTime() >= since && bkMap[x.booking_id] && isActiveB(bkMap[x.booking_id]));
     const completed = heldSessions.filter(x => x.status === 'completed').length, noshow = heldSessions.filter(x => x.status === 'no_show').length;
@@ -241,8 +326,8 @@
         <button type="button" class="btn-secondary" id="anaCsv" style="margin-inline-start:auto; padding:8px 16px;">تصدير الحجوزات CSV</button></div>
       <div class="kx-kpis">
         ${kpi(num(inRange.length), 'طلبات حجز')}${kpi(num(paid.length), 'حجوزات مدفوعة', conv + '% من الطلبات')}
-        ${kpi(usd(revenue), 'الإيرادات (مدفوعة)', paid.length ? 'متوسط ' + usd(revenue / paid.length) : '')}${kpi('<bdo dir="ltr">' + usd(pm.payFees) + '</bdo>', 'عمولات الدفع — Stripe (تقديري)', pm.cardN ? 'على ' + num(pm.cardN) + ' دفعة بالبطاقة' : 'لا دفعات بطاقة بالفترة')}
-        ${kpi('<bdo dir="ltr">' + usd(feeSum) + '</bdo>', 'أتعاب الأخصائيين (تقديري)', fees.length ? 'على ' + num(fees.length) + ' جلسة محتسبة' : '')}${kpi(`<bdo dir="ltr" style="color:${pm.net < 0 ? '#9C3F47' : '#2E6B45'}">${usd(pm.net)}</bdo>`, 'صافي ربح المنصة (تقديري)', revenue > 0 ? num(pm.margin, 0) + '% من الإيراد' : 'الإيراد − عمولات الدفع − الأتعاب')}
+        ${kpi(usd(revenue), 'الإيرادات (مدفوعة)', paid.length ? 'متوسط ' + usd(revenue / paid.length) : '')}${kpi('<bdo dir="ltr">' + usd(pm.payFees) + '</bdo>', 'عمولات الدفع — Stripe (' + feeTag + ')', pm.cardN ? (someExact ? 'فعلية لـ ' + num(pm.exactN) + ' من ' + num(pm.cardN) + ' دفعة' : 'على ' + num(pm.cardN) + ' دفعة بالبطاقة') + (pm.other > 0 ? ' + رسوم أخرى ' + usd(pm.other) : '') : 'لا دفعات بطاقة بالفترة')}
+        ${kpi('<bdo dir="ltr">' + usd(feeSum) + '</bdo>', 'أتعاب الأخصائيين (تقديري)', fees.length ? 'على ' + num(fees.length) + ' جلسة محتسبة' : '')}${kpi(`<bdo dir="ltr" style="color:${pm.net < 0 ? '#9C3F47' : '#2E6B45'}">${usd(pm.net)}</bdo>`, 'صافي ربح المنصة' + (allExact ? '' : ' (تقديري)'), revenue > 0 ? num(pm.margin, 0) + '% من الإيراد' : 'الإيراد − عمولات الدفع − الأتعاب')}
         ${kpi(num(completed), 'جلسات تمت', noshow ? num(noshow) + ' لم يحضر المراجع' : '')}
         ${kpi(num(cancelledPaid), 'ملغاة بعد الدفع')}${kpi(num(sigTotal), 'مسجَّلون جدد')}${kpi(usd(discountCost), 'تكلفة الخصومات', num(promos.reduce((s, p) => s + p.v, 0)) + ' حجز بخصم')}
       </div>
@@ -255,6 +340,11 @@
           <div class="field"><label for="feeFixed">رسم ثابت لكل دفعة ($)</label><input type="number" id="feeFixed" min="0" max="5" step="0.01" value="${feeSt.fixed}"></div></div>
           ${canAccess('super') ? '<button type="button" class="btn-secondary" id="feeSave" style="padding:8px 16px;">حفظ الافتراضات</button> <span id="feeMsg" style="font-size:12.5px;"></span>' : '<p style="font-size:12px; color:var(--text-muted-light);">التعديل للمشرف العام فقط.</p>'}
           ${feeSt.saved ? '' : '<p style="font-size:12px; color:#7D5F27; margin-top:6px;">القيم الافتراضية الحالية لم تُحفظ بعد.</p>'}</div>
+      </div>
+      <div class="kx-card" style="margin-bottom:16px;"><h3>عمولات Stripe الفعلية (من ملف Balance)</h3>
+        <p style="font-size:12.5px; color:var(--text-muted-light); margin-bottom:8px;">${act.charges ? `مستورد ${num(act.charges)} دفعة${act.last ? ' — آخر استيراد ' + fmtD(act.last) : ''}. الدفعات المربوطة بحجوزاتها تُحسب بعمولتها الفعلية، والباقي بالتقدير.` : 'لم يُستورد ملف بعد، فالأرقام أعلاه تقديرية.'}</p>
+        <p style="font-size:12.5px; margin-bottom:10px;">من Stripe: <b>Balance ← Transactions ← Export</b>، اختر كل الأعمدة والفترة المطلوبة (الأفضل من أول عملية دفع)، ثم ارفع ملف CSV هنا. يمكنك رفعه مجدداً كل شهر؛ ما سبق استيراده لا يتكرر.</p>
+        ${canAccess('super') ? '<input type="file" id="feeFile" accept=".csv,text/csv" style="font-size:13px;"> <button type="button" class="btn-secondary" id="feeImport" style="padding:8px 16px;">استيراد</button> <p id="feeImpMsg" style="font-size:12.5px; margin-top:8px; white-space:pre-line;"></p>' : '<p style="font-size:12px; color:var(--text-muted-light);">الاستيراد للمشرف العام فقط.</p>'}
       </div>
       <div class="kx-grid2">
         <div class="kx-card"><h3>طلبات الحجز يومياً</h3>${svgBars(days.map(d => ({ l: d.toLocaleDateString(AR, { dateStyle: 'medium' }), sl: dayLbl(d), v: byDayCreated[dayKey(d)] || 0 })))}</div>
@@ -276,7 +366,7 @@
         <div class="kx-card"><h3>أيام الأسبوع الأكثر حجزاً (موعد الجلسة)</h3>${svgBars(wd, { h: 130 })}</div>
         <div class="kx-card"><h3>مناطق العملاء الزمنية (من الأكثر)</h3>${hbars(tz)}</div>
       </div>
-      <p class="section-sub">الأرقام من الحجوزات المسجَّلة بالموقع. الأتعاب تُحسب بالعقد (${FEE_FIRST}$ أول جلسة مع كل مستفيد و${FEE_NEXT}$ لاحقاً) على الجلسات التي سُجّلت نتيجتها فقط، أي أن الباقات المدفوعة مقدماً ترفع الربح الظاهر مؤقتاً إلى أن تُعقد جلساتها. عمولات الدفع تقدير وليست أرقام Stripe الفعلية. الدفع المجاني والتحويل عبر كليك بلا عمولة بوابة.</p>`;
+      <p class="section-sub">الأرقام من الحجوزات المسجَّلة بالموقع. الأتعاب تُحسب بالعقد (${FEE_FIRST}$ أول جلسة مع كل مستفيد و${FEE_NEXT}$ لاحقاً) على الجلسات التي سُجّلت نتيجتها فقط، أي أن الباقات المدفوعة مقدماً ترفع الربح الظاهر مؤقتاً إلى أن تُعقد جلساتها. عمولات الدفع فعلية للدفعات المستوردة من ملف Stripe وتقديرية لغيرها. الدفع المجاني والتحويل عبر كليك بلا عمولة بوابة.</p>`;
     el.querySelectorAll('[data-ana]').forEach(b => b.addEventListener('click', () => { anaDays = +b.dataset.ana; loadAnalytics(); }));
     const feeSave = $('feeSave');
     if (feeSave) feeSave.addEventListener('click', async () => {
@@ -288,8 +378,33 @@
       if (error) { console.error(error); feeSave.disabled = false; msg.style.color = '#9C3F47'; msg.textContent = 'تعذّر الحفظ.'; return; }
       loadAnalytics();
     });
-    $('anaCsv').addEventListener('click', () => downloadCsv('bookings.csv', [['id', 'created', 'session_at', 'client', 'email', 'package', 'amount_usd', 'stripe_fee_est_usd', 'paid', 'status', 'outcome', 'specialist', 'method', 'promo', 'client_tz']].concat(
-      core.bookings.map(b => [b.id, b.created_at, b.preferred_datetime, b.full_name, b.email, b.package_name, core.amount(b), b.paid && isCardPaid(b, core.amount(b)) ? cardFee(core.amount(b), feeSt).toFixed(2) : 0, b.paid, b.status, b.outcome || '', (core.spec[b.specialist_id] || {}).full_name || b.specialist_name || '', b.payment_method || 'card', b.promo_code || '', b.client_tz || '']))));
+    const feeImport = $('feeImport');
+    if (feeImport) feeImport.addEventListener('click', async () => {
+      const msg = $('feeImpMsg'), f = $('feeFile').files[0], bad = (t) => { msg.style.color = '#9C3F47'; msg.textContent = t; feeImport.disabled = false; };
+      if (!f) { msg.style.color = '#9C3F47'; msg.textContent = 'اختر ملف CSV أولاً.'; return; }
+      feeImport.disabled = true; msg.style.color = ''; msg.textContent = 'جارٍ القراءة والربط...';
+      try {
+        const { rows, skipped } = parseStripeBalance(await f.text());
+        if (!rows.length) return bad('لا توجد دفعات أو رسوم في الملف.');
+        const ex = await sb().from('stripe_fees').select('txn_id, booking_id').limit(10000);
+        if (ex.error) throw ex.error;
+        const prev = new Map((ex.data || []).map(x => [x.txn_id, x.booking_id]));
+        rows.forEach(x => { if (prev.get(x.txn_id)) x.booking_id = prev.get(x.txn_id); });
+        const matched = matchChargesToBookings(rows, core.bookings, core.amount, (ex.data || []).map(x => x.booking_id).filter(Boolean));
+        const by = (await sb().auth.getSession()).data.session?.user?.email || null, now = new Date().toISOString();
+        const payload = rows.map(x => { const { usd_amount, ...r } = x; return { ...r, imported_at: now, imported_by: by }; });
+        for (let i = 0; i < payload.length; i += 500) {
+          const { error } = await sb().from('stripe_fees').upsert(payload.slice(i, i + 500), { onConflict: 'txn_id' });
+          if (error) throw error;
+        }
+        const ch = rows.filter(x => x.kind === 'charge'), noUsd = rows.filter(x => x.fee_usd == null).length;
+        msg.style.color = '#2E6B45';
+        msg.textContent = `تم الاستيراد: ${num(ch.length)} دفعة، ربطنا ${num(matched)} منها بحجوزاتها.` + (ch.length - matched ? `\nبدون حجز مطابق: ${num(ch.length - matched)} (قد تكون تدريبات أو نقاط أو دفعات اختبار).` : '') + (skipped ? `\nتم تجاهل ${num(skipped)} صف (تحويلات بنكية وغيرها).` : '') + (noUsd ? `\nتعذّر تحويل ${num(noUsd)} صف إلى دولار.` : '');
+        setTimeout(loadAnalytics, 2500);
+      } catch (e) { console.error(e); bad('تعذّر الاستيراد: ' + (e.message || 'خطأ غير متوقع')); }
+    });
+    $('anaCsv').addEventListener('click', () => downloadCsv('bookings.csv', [['id', 'created', 'session_at', 'client', 'email', 'package', 'amount_usd', 'stripe_fee_usd', 'paid', 'status', 'outcome', 'specialist', 'method', 'promo', 'client_tz']].concat(
+      core.bookings.map(b => [b.id, b.created_at, b.preferred_datetime, b.full_name, b.email, b.package_name, core.amount(b), b.paid && isCardPaid(b, core.amount(b)) ? (act.map.has(b.id) ? act.map.get(b.id) : cardFee(core.amount(b), feeSt)).toFixed(2) : 0, b.paid, b.status, b.outcome || '', (core.spec[b.specialist_id] || {}).full_name || b.specialist_name || '', b.payment_method || 'card', b.promo_code || '', b.client_tz || '']))));
   }
 
   /* =====================================================================
