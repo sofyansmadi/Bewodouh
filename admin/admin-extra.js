@@ -157,6 +157,27 @@
     return out;
   }
 
+  // عمولة بوابة الدفع (Stripe): تقدير = نسبة × المبلغ + ثابت لكل دفعة بالبطاقة. الحجوزات المجانية والتحويل عبر كليك بلا عمولة بوابة.
+  const FEE_DEFAULTS = { pct: 4.5, fixed: 0.27 };
+  const isCardPaid = (b, amount) => amount > 0 && b.payment_method !== 'cliq' && b.payment_method !== 'free';
+  function cardFee(amount, st) { return amount * (st.pct / 100) + st.fixed; }
+  // الحصيلة: الإيراد − عمولة الدفع − أتعاب الأخصائيين = ربح المنصة (قبل المصاريف التشغيلية)
+  function profitModel(paid, amountOf, specFees, st) {
+    const revenue = paid.reduce((s, b) => s + amountOf(b), 0);
+    const card = paid.filter(b => isCardPaid(b, amountOf(b)));
+    const payFees = card.reduce((s, b) => s + cardFee(amountOf(b), st), 0);
+    const net = revenue - payFees - specFees;
+    return { revenue, cardN: card.length, payFees, specFees, net, margin: revenue > 0 ? net / revenue * 100 : 0 };
+  }
+  async function loadFeeSettings() {
+    try {
+      const r = await sb().from('finance_settings').select('key, value').in('key', ['stripe_fee_pct', 'stripe_fee_fixed_usd']);
+      if (r.error) throw r.error;
+      const m = Object.fromEntries((r.data || []).map(x => [x.key, Number(x.value)]));
+      return { pct: Number.isFinite(m.stripe_fee_pct) ? m.stripe_fee_pct : FEE_DEFAULTS.pct, fixed: Number.isFinite(m.stripe_fee_fixed_usd) ? m.stripe_fee_fixed_usd : FEE_DEFAULTS.fixed, saved: (r.data || []).length > 0 };
+    } catch (e) { console.warn('finance_settings:', e); return { ...FEE_DEFAULTS, saved: false }; }
+  }
+
   /* =====================================================================
      1) لوحة التحليلات
      ===================================================================== */
@@ -190,6 +211,8 @@
     const revenue = paid.reduce((s, b) => s + core.amount(b), 0);
     const fees = computeFees(core).filter(f => new Date(f.s.done_at).getTime() >= since);
     const feeSum = fees.reduce((s, f) => s + f.fee, 0);
+    const feeSt = await loadFeeSettings();
+    const pm = profitModel(paid, core.amount, feeSum, feeSt);
     const bkMap = Object.fromEntries(core.bookings.map(b => [b.id, b]));
     const heldSessions = core.sessions.filter(x => x.status !== 'scheduled' && x.done_at && new Date(x.done_at).getTime() >= since && bkMap[x.booking_id] && isActiveB(bkMap[x.booking_id]));
     const completed = heldSessions.filter(x => x.status === 'completed').length, noshow = heldSessions.filter(x => x.status === 'no_show').length;
@@ -218,9 +241,20 @@
         <button type="button" class="btn-secondary" id="anaCsv" style="margin-inline-start:auto; padding:8px 16px;">تصدير الحجوزات CSV</button></div>
       <div class="kx-kpis">
         ${kpi(num(inRange.length), 'طلبات حجز')}${kpi(num(paid.length), 'حجوزات مدفوعة', conv + '% من الطلبات')}
-        ${kpi(usd(revenue), 'الإيرادات (مدفوعة)', paid.length ? 'متوسط ' + usd(revenue / paid.length) : '')}${kpi(usd(feeSum), 'أتعاب الأخصائيين (تقديري)')}
-        ${kpi(usd(revenue - feeSum), 'هامش تقديري قبل الرسوم', 'الإيراد − أتعاب الجلسات المحتسبة')}${kpi(num(completed), 'جلسات تمت', noshow ? num(noshow) + ' لم يحضر المراجع' : '')}
+        ${kpi(usd(revenue), 'الإيرادات (مدفوعة)', paid.length ? 'متوسط ' + usd(revenue / paid.length) : '')}${kpi('<bdo dir="ltr">' + usd(pm.payFees) + '</bdo>', 'عمولات الدفع — Stripe (تقديري)', pm.cardN ? 'على ' + num(pm.cardN) + ' دفعة بالبطاقة' : 'لا دفعات بطاقة بالفترة')}
+        ${kpi('<bdo dir="ltr">' + usd(feeSum) + '</bdo>', 'أتعاب الأخصائيين (تقديري)', fees.length ? 'على ' + num(fees.length) + ' جلسة محتسبة' : '')}${kpi(`<bdo dir="ltr" style="color:${pm.net < 0 ? '#9C3F47' : '#2E6B45'}">${usd(pm.net)}</bdo>`, 'صافي ربح المنصة (تقديري)', revenue > 0 ? num(pm.margin, 0) + '% من الإيراد' : 'الإيراد − عمولات الدفع − الأتعاب')}
+        ${kpi(num(completed), 'جلسات تمت', noshow ? num(noshow) + ' لم يحضر المراجع' : '')}
         ${kpi(num(cancelledPaid), 'ملغاة بعد الدفع')}${kpi(num(sigTotal), 'مسجَّلون جدد')}${kpi(usd(discountCost), 'تكلفة الخصومات', num(promos.reduce((s, p) => s + p.v, 0)) + ' حجز بخصم')}
+      </div>
+      <div class="kx-grid2">
+        <div class="kx-card"><h3>أين يذهب كل $100 يدفعها العملاء؟</h3>${revenue > 0 ? hbars([{ l: 'أتعاب الأخصائيين', v: feeSum / revenue * 100 }, { l: 'عمولات الدفع (Stripe)', v: pm.payFees / revenue * 100 }, { l: 'ربح المنصة', v: Math.max(0, pm.net / revenue * 100) }], usd, '#5B4A86') : '<p style="color:var(--text-muted-light); font-size:13px;">لا إيرادات بهذه الفترة.</p>'}
+          <p class="section-sub" style="margin-top:10px;">قبل المصاريف التشغيلية (إعلانات، اشتراكات، رواتب، ضرائب).</p></div>
+        <div class="kx-card"><h3>افتراضات عمولة الدفع</h3>
+          <p style="font-size:12.5px; color:var(--text-muted-light); margin-bottom:10px;">عمولة Stripe الفعلية تختلف حسب نوع البطاقة وبلدها وتحويل العملة (من حوالي 1.5% للبطاقات البريطانية إلى أكثر من 5% للبطاقات الدولية مع التحويل)، فنستخدم نسبة تقديرية. قارنها مع Stripe ← Balance ← Transactions (عمود Fee) وعدّلها.</p>
+          <div class="kx-two"><div class="field"><label for="feePct">النسبة % من كل دفعة</label><input type="number" id="feePct" min="0" max="20" step="0.05" value="${feeSt.pct}"></div>
+          <div class="field"><label for="feeFixed">رسم ثابت لكل دفعة ($)</label><input type="number" id="feeFixed" min="0" max="5" step="0.01" value="${feeSt.fixed}"></div></div>
+          ${canAccess('super') ? '<button type="button" class="btn-secondary" id="feeSave" style="padding:8px 16px;">حفظ الافتراضات</button> <span id="feeMsg" style="font-size:12.5px;"></span>' : '<p style="font-size:12px; color:var(--text-muted-light);">التعديل للمشرف العام فقط.</p>'}
+          ${feeSt.saved ? '' : '<p style="font-size:12px; color:#7D5F27; margin-top:6px;">القيم الافتراضية الحالية لم تُحفظ بعد.</p>'}</div>
       </div>
       <div class="kx-grid2">
         <div class="kx-card"><h3>طلبات الحجز يومياً</h3>${svgBars(days.map(d => ({ l: d.toLocaleDateString(AR, { dateStyle: 'medium' }), sl: dayLbl(d), v: byDayCreated[dayKey(d)] || 0 })))}</div>
@@ -242,10 +276,20 @@
         <div class="kx-card"><h3>أيام الأسبوع الأكثر حجزاً (موعد الجلسة)</h3>${svgBars(wd, { h: 130 })}</div>
         <div class="kx-card"><h3>مناطق العملاء الزمنية (من الأكثر)</h3>${hbars(tz)}</div>
       </div>
-      <p class="section-sub">الأرقام من الحجوزات المسجَّلة بالموقع. الأتعاب تُحسب بالعقد (${FEE_FIRST}$ أول جلسة مع كل مستفيد و${FEE_NEXT}$ لاحقاً) على الجلسات التي سُجّلت نتيجتها فقط.</p>`;
+      <p class="section-sub">الأرقام من الحجوزات المسجَّلة بالموقع. الأتعاب تُحسب بالعقد (${FEE_FIRST}$ أول جلسة مع كل مستفيد و${FEE_NEXT}$ لاحقاً) على الجلسات التي سُجّلت نتيجتها فقط، أي أن الباقات المدفوعة مقدماً ترفع الربح الظاهر مؤقتاً إلى أن تُعقد جلساتها. عمولات الدفع تقدير وليست أرقام Stripe الفعلية. الدفع المجاني والتحويل عبر كليك بلا عمولة بوابة.</p>`;
     el.querySelectorAll('[data-ana]').forEach(b => b.addEventListener('click', () => { anaDays = +b.dataset.ana; loadAnalytics(); }));
-    $('anaCsv').addEventListener('click', () => downloadCsv('bookings.csv', [['id', 'created', 'session_at', 'client', 'email', 'package', 'amount_usd', 'paid', 'status', 'outcome', 'specialist', 'method', 'promo', 'client_tz']].concat(
-      core.bookings.map(b => [b.id, b.created_at, b.preferred_datetime, b.full_name, b.email, b.package_name, core.amount(b), b.paid, b.status, b.outcome || '', (core.spec[b.specialist_id] || {}).full_name || b.specialist_name || '', b.payment_method || 'card', b.promo_code || '', b.client_tz || '']))));
+    const feeSave = $('feeSave');
+    if (feeSave) feeSave.addEventListener('click', async () => {
+      const pct = Number($('feePct').value), fixed = Number($('feeFixed').value), msg = $('feeMsg');
+      if (!(pct >= 0 && pct <= 20) || !(fixed >= 0 && fixed <= 5)) { msg.style.color = '#9C3F47'; msg.textContent = 'النسبة بين 0 و20 والرسم الثابت بين 0 و5.'; return; }
+      feeSave.disabled = true; msg.style.color = ''; msg.textContent = 'جارٍ الحفظ...';
+      const by = (await sb().auth.getSession()).data.session?.user?.email || null, now = new Date().toISOString();
+      const { error } = await sb().from('finance_settings').upsert([{ key: 'stripe_fee_pct', value: pct, updated_at: now, updated_by: by }, { key: 'stripe_fee_fixed_usd', value: fixed, updated_at: now, updated_by: by }], { onConflict: 'key' });
+      if (error) { console.error(error); feeSave.disabled = false; msg.style.color = '#9C3F47'; msg.textContent = 'تعذّر الحفظ.'; return; }
+      loadAnalytics();
+    });
+    $('anaCsv').addEventListener('click', () => downloadCsv('bookings.csv', [['id', 'created', 'session_at', 'client', 'email', 'package', 'amount_usd', 'stripe_fee_est_usd', 'paid', 'status', 'outcome', 'specialist', 'method', 'promo', 'client_tz']].concat(
+      core.bookings.map(b => [b.id, b.created_at, b.preferred_datetime, b.full_name, b.email, b.package_name, core.amount(b), b.paid && isCardPaid(b, core.amount(b)) ? cardFee(core.amount(b), feeSt).toFixed(2) : 0, b.paid, b.status, b.outcome || '', (core.spec[b.specialist_id] || {}).full_name || b.specialist_name || '', b.payment_method || 'card', b.promo_code || '', b.client_tz || '']))));
   }
 
   /* =====================================================================
