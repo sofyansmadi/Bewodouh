@@ -10,11 +10,11 @@
 <link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
 <style>
   :root{
-    --ink:#241D2E; --ink-soft:#372C46;
-    --fog:#F3EEEA; --fog-dim:#E6DFDA;
-    --clarity:#C9A15F; --clarity-soft:#E4C98A; --rose:#8B6F7E; --alert:#B5555B;
-    --text-on-dark:#EDE7E3; --text-muted-dark:#B7ACC4;
-    --text-on-light:#2A2130; --text-muted-light:#6B6072;
+    --ink:#0B4A4E; --ink-soft:#0F5F63;
+    --fog:#FFF8EC; --fog-dim:#F0E7D4;
+    --clarity:#FFB89A; --clarity-soft:#FFCDB8; --rose:#2F7F76; --alert:#B5555B;
+    --text-on-dark:#F4F7F3; --text-muted-dark:#A9CFC8;
+    --text-on-light:#0A393D; --text-muted-light:#4A6B6C;
     --radius:14px;
   }
   *{box-sizing:border-box;margin:0;padding:0;}
@@ -34,7 +34,7 @@
 
   /* ---------- LOGIN ---------- */
   .login-wrap{ max-width:420px; margin:60px auto; }
-  .login-card{ background:#fff; border:1px solid var(--fog-dim); border-radius:20px; padding:36px 32px; box-shadow:0 24px 50px -30px rgba(36,29,46,.25); text-align:center; }
+  .login-card{ background:#fff; border:1px solid var(--fog-dim); border-radius:20px; padding:36px 32px; box-shadow:0 24px 50px -30px rgba(11,74,78,.25); text-align:center; }
   .login-card h1{ font-size:20px; margin-bottom:8px; }
   .login-card p{ font-size:13.5px; color:var(--text-muted-light); margin-bottom:24px; }
   .field{ margin-bottom:16px; text-align:right; }
@@ -66,18 +66,18 @@
   .section-title{ font-size:20px; margin-bottom:6px; }
   .section-sub{ font-size:13.5px; color:var(--text-muted-light); margin-bottom:26px; }
 
-  table{ width:100%; border-collapse:collapse; background:#fff; border-radius:16px; overflow:hidden; box-shadow:0 12px 30px -20px rgba(36,29,46,.2); margin-bottom:36px; }
+  table{ width:100%; border-collapse:collapse; background:#fff; border-radius:16px; overflow:hidden; box-shadow:0 12px 30px -20px rgba(11,74,78,.2); margin-bottom:36px; }
   th, td{ padding:14px 16px; text-align:right; font-size:14px; border-bottom:1px solid var(--fog-dim); }
   th{ background:var(--ink); color:var(--fog); font-family:'Noto Kufi Arabic',sans-serif; font-size:13px; }
   tr:last-child td{ border-bottom:none; }
-  .badge-yes{ background:rgba(201,161,95,.15); color:#8a6a2e; font-size:11.5px; font-weight:700; padding:3px 10px; border-radius:100px; }
+  .badge-yes{ background:rgba(255,184,154,.15); color:#0F7C75; font-size:11.5px; font-weight:700; padding:3px 10px; border-radius:100px; }
   .row-actions{ display:flex; gap:8px; }
   .icon-btn{ background:var(--fog); border:1px solid var(--fog-dim); border-radius:8px; width:32px; height:32px; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:.15s; }
   .icon-btn:hover{ border-color:var(--clarity); }
   .icon-btn.danger:hover{ border-color:var(--alert); background:rgba(181,85,91,.08); }
   .icon-btn svg{ width:14px; height:14px; }
 
-  .sp-modal{ position:fixed; inset:0; background:rgba(36,29,46,.6); z-index:1000; display:flex; align-items:flex-start; justify-content:center; padding:24px 14px; overflow-y:auto; }
+  .sp-modal{ position:fixed; inset:0; background:rgba(11,74,78,.6); z-index:1000; display:flex; align-items:flex-start; justify-content:center; padding:24px 14px; overflow-y:auto; }
   .sp-modal-box{ background:#fff; border-radius:18px; width:100%; max-width:780px; margin:auto; padding:22px 26px 0; box-shadow:0 30px 80px -30px rgba(0,0,0,.5); }
   .sp-modal-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
   .sp-modal-head h3{ font-size:17px; margin:0; }
@@ -95,7 +95,7 @@
   .checkbox-row label{ margin-bottom:0; }
   .form-actions{ display:flex; gap:10px; margin-top:20px; }
   .btn-secondary{ background:var(--fog); color:var(--ink); font-weight:700; font-size:14px; padding:11px 20px; border-radius:100px; border:1px solid var(--fog-dim); cursor:pointer; font-family:inherit; }
-  .app-card{ background:#fff; border:1px solid var(--fog-dim); border-radius:14px; margin-bottom:12px; box-shadow:0 12px 30px -24px rgba(36,29,46,.25); }
+  .app-card{ background:#fff; border:1px solid var(--fog-dim); border-radius:14px; margin-bottom:12px; box-shadow:0 12px 30px -24px rgba(11,74,78,.25); }
   .app-card summary{ list-style:none; cursor:pointer; padding:16px 18px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
   .app-card summary::-webkit-details-marker{ display:none; }
   .app-card .app-name{ font-weight:700; flex:1; min-width:160px; }
@@ -107,15 +107,15 @@
   .app-bio{ white-space:pre-wrap; background:var(--fog); border-radius:10px; padding:12px 14px; font-size:13.5px; }
   .app-docs{ margin-top:14px; display:flex; gap:14px; flex-wrap:wrap; align-items:center; }
   .app-docs img{ width:88px; height:88px; border-radius:50%; object-fit:cover; border:1px solid var(--fog-dim); }
-  .app-docs a{ font-size:13px; font-weight:700; color:#8a6a2e; text-decoration:underline; }
+  .app-docs a{ font-size:13px; font-weight:700; color:#0F7C75; text-decoration:underline; }
   .app-actions{ display:flex; gap:10px; align-items:center; margin-top:16px; flex-wrap:wrap; }
-  .st-pending{ --c:#C9A15F; --bg:#FDF8EE; --bd:#EBD9B5; }
+  .st-pending{ --c:#FFB89A; --bg:#FFF5F0; --bd:#FFD9C9; }
   .st-approved{ --c:#3C8C5A; --bg:#F1F8F3; --bd:#BFDCC8; }
   .st-rejected{ --c:#B5555B; --bg:#FCF2F2; --bd:#EBC4C7; }
   .app-filters{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:18px; }
   .app-chips{ display:flex; gap:8px; flex-wrap:wrap; }
   .app-chip{ border:1.5px solid var(--fog-dim); background:#fff; border-radius:100px; padding:7px 14px; font-family:inherit; font-size:13px; font-weight:700; cursor:pointer; color:var(--ink); display:inline-flex; gap:7px; align-items:center; }
-  .app-chip .dot{ width:9px; height:9px; border-radius:50%; background:var(--c, #9a90a6); }
+  .app-chip .dot{ width:9px; height:9px; border-radius:50%; background:var(--c, #83A3A0); }
   .app-chip .n{ background:var(--fog); border-radius:100px; padding:0 8px; font-size:11.5px; }
   .app-chip.on{ background:var(--ink); color:var(--fog); border-color:var(--ink); }
   .app-chip.on .n{ background:rgba(255,255,255,.18); }
@@ -124,7 +124,7 @@
   .app-tiles{ display:grid; grid-template-columns:repeat(auto-fill, minmax(215px, 1fr)); gap:16px; }
   @media (max-width:560px){ .app-tiles{ grid-template-columns:repeat(2, 1fr); gap:10px; } }
   .app-tile{ background:var(--bg); border:1.5px solid var(--bd); border-top:5px solid var(--c); border-radius:16px; overflow:hidden; cursor:pointer; display:flex; flex-direction:column; transition:transform .15s, box-shadow .15s; }
-  .app-tile:hover, .app-tile:focus-visible{ transform:translateY(-3px); box-shadow:0 18px 34px -22px rgba(36,29,46,.45); outline:none; }
+  .app-tile:hover, .app-tile:focus-visible{ transform:translateY(-3px); box-shadow:0 18px 34px -22px rgba(11,74,78,.45); outline:none; }
   .app-tile .ph{ position:relative; aspect-ratio:1/1; background:var(--fog-dim); }
   .app-tile .ph .pic{ width:100%; height:100%; object-fit:cover; object-position:center 22%; display:block; }
   .app-tile .flag{ position:absolute; top:8px; inset-inline-start:8px; background:#fff; border-radius:6px; padding:3px 4px; box-shadow:0 2px 8px rgba(0,0,0,.2); display:flex; align-items:center; line-height:0; }
@@ -174,7 +174,7 @@
             <label for="loginPassword">كلمة السر</label>
             <input type="password" id="loginPassword" required>
           </div>
-          <p style="font-size:13px; margin:-6px 0 14px;"><a href="#" id="forgotLink" style="color:var(--clarity); font-weight:700; text-decoration:underline;">نسيت كلمة السر؟</a></p>
+          <p style="font-size:13px; margin:-6px 0 14px;"><a href="#" id="forgotLink" style="color:#0F7C75; font-weight:700; text-decoration:underline;">نسيت كلمة السر؟</a></p>
           <button type="submit" class="btn-primary">تسجيل الدخول</button>
         </form>
       </div>
@@ -821,7 +821,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/supabase-config.js"></script>
 <script src="/tz-utils.js"></script>
-<script src="/password-reset.js"></script>
+<script src="/password-reset.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
 <script>
 /* ============================================================
@@ -1103,13 +1103,13 @@ async function loadBookings(){
     const options = statusOptions.map(s => `<option value="${s}"${s === b.status ? ' selected' : ''}>${s}</option>`).join('');
     // الحجز غير المدفوع: لا يُؤكَّد ولا يُتواصل معه، وبينلغي تلقائياً بعد ٩٠ دقيقة
     const payCell = b.paid && b.payment_method === 'free'
-      ? '<span class="badge-yes" style="background:rgba(91,74,134,.14); color:#5B4A86;">مجاني (كود)</span>'
+      ? '<span class="badge-yes" style="background:rgba(20,122,116,.14); color:#147A74;">مجاني (كود)</span>'
       : b.paid
       ? '<span class="badge-yes" style="background:rgba(60,140,90,.14); color:#2E6B45;">مدفوع</span>'
       : (b.status === 'ملغى'
-          ? '<span class="badge-yes" style="background:rgba(120,110,130,.14); color:#6B6072;">غير مدفوع (ملغى)</span>'
+          ? '<span class="badge-yes" style="background:rgba(92,123,122,.14); color:#4A6B6C;">غير مدفوع (ملغى)</span>'
           : (b.payment_method === 'cliq'
-              ? '<span class="badge-yes" style="background:rgba(201,161,95,.2); color:#7D5F27;">كليك — ' + (b.cliq_reported_at ? 'العميل أبلغ بالتحويل، تحقق من البنك' : 'بانتظار التحويل') + '</span>'
+              ? '<span class="badge-yes" style="background:rgba(255,184,154,.2); color:#0F7C75;">كليك — ' + (b.cliq_reported_at ? 'العميل أبلغ بالتحويل، تحقق من البنك' : 'بانتظار التحويل') + '</span>'
                 + '<div style="font-size:11.5px; margin-top:6px; direction:ltr; text-align:right;">' + esc(cliqRef(b.id)) + (usdOf(b) ? ' · ' + (Math.round(usdOf(b) * 0.709 * 100) / 100).toFixed(2) + ' JOD' : '') + '</div>'
                 + '<button type="button" class="btn-secondary" data-mark-paid-id="' + esc(b.id) + '" style="margin-top:6px; padding:4px 10px; font-size:11.5px;">تأكيد استلام الحوالة</button>'
               : '<span class="badge-yes" style="background:rgba(181,85,93,.14); color:#9C3F47;">غير مدفوع</span><br><button type="button" class="btn-secondary" data-mark-paid-id="' + esc(b.id) + '" style="margin-top:6px; padding:4px 10px; font-size:11.5px;">تعليم كمدفوع (دفع خارجي)</button>'));
@@ -1184,7 +1184,7 @@ async function loadPortalStatus(){
   return Object.fromEntries((data || []).map(r => [r.specialist_id, r]));
 }
 function portalBadge(st){
-  if (!st) return '<span class="badge-yes" style="background:rgba(120,110,130,.14); color:#6B6072;">غير مربوط بالبوابة</span>';
+  if (!st) return '<span class="badge-yes" style="background:rgba(92,123,122,.14); color:#4A6B6C;">غير مربوط بالبوابة</span>';
   return st.registered
     ? '<span class="badge-yes" style="background:rgba(60,140,90,.14); color:#2E6B45;">مربوط وأنشأ حسابه ✓</span>'
     : '<span class="badge-yes">مربوط — لم ينشئ حسابه بعد</span>';
@@ -1684,7 +1684,7 @@ async function loadPoints(){
   const { data: sp } = await supabaseClient.from('specialists').select('id, full_name, is_published, chat_enabled, chat_online, chat_rate_pts').order('sort_order', { ascending: true });
   const share = Number((cfg || []).find(r => r.key === 'specialist_share')?.value ?? 0.6), pusd = Number((cfg || []).find(r => r.key === 'point_usd')?.value ?? 0.05);
   document.getElementById('ptSpecBody').innerHTML = (sp || []).map(x => `<tr>
-    <td>${esc(x.full_name)}${x.is_published ? '' : ' <span class="badge-yes" style="background:rgba(120,110,130,.14); color:#6B6072;">مخفي</span>'}</td>
+    <td>${esc(x.full_name)}${x.is_published ? '' : ' <span class="badge-yes" style="background:rgba(92,123,122,.14); color:#4A6B6C;">مخفي</span>'}</td>
     <td><input type="checkbox" data-pt-enable="${esc(x.id)}" ${x.chat_enabled ? 'checked' : ''} style="width:18px; height:18px;"></td>
     <td><input type="number" min="1" max="100" value="${esc(x.chat_rate_pts)}" data-pt-rate="${esc(x.id)}" style="width:80px; border:1px solid var(--fog-dim); border-radius:8px; padding:6px 8px;"></td>
     <td>≈ $${(x.chat_rate_pts * pusd * share).toFixed(2)}</td>
@@ -1698,7 +1698,7 @@ async function loadPoints(){
   document.getElementById('ptProdBody').innerHTML = (prods || []).map(p => `<tr>
     <td>${p.kind === 'pack' ? 'شحن' : 'اشتراك شهري'}</td><td>${esc(p.name)}${p.name_en ? '<div style="font-size:12px; color:var(--text-muted-light); direction:ltr; text-align:right;">' + esc(p.name_en) + '</div>' : ''}</td>
     <td>${esc(p.points)}</td><td>$${esc(p.price_usd)}</td>
-    <td>${p.active ? '<span class="badge-yes" style="background:rgba(60,140,90,.14); color:#2E6B45;">منشور</span>' : '<span class="badge-yes" style="background:rgba(120,110,130,.14); color:#6B6072;">مخفي</span>'}<br><button type="button" class="btn-secondary" data-pt-toggle="${esc(p.id)}" data-next="${p.active ? '0' : '1'}" style="margin-top:6px; padding:4px 10px; font-size:11.5px;">${p.active ? 'إخفاء' : 'نشر'}</button></td>
+    <td>${p.active ? '<span class="badge-yes" style="background:rgba(60,140,90,.14); color:#2E6B45;">منشور</span>' : '<span class="badge-yes" style="background:rgba(92,123,122,.14); color:#4A6B6C;">مخفي</span>'}<br><button type="button" class="btn-secondary" data-pt-toggle="${esc(p.id)}" data-next="${p.active ? '0' : '1'}" style="margin-top:6px; padding:4px 10px; font-size:11.5px;">${p.active ? 'إخفاء' : 'نشر'}</button></td>
     <td><button class="icon-btn danger" title="حذف" data-pt-del="${esc(p.id)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/></svg></button></td></tr>`).join('') || '<tr><td colspan="6">لا توجد باقات.</td></tr>';
   document.querySelectorAll('[data-pt-toggle]').forEach(b => b.addEventListener('click', async () => { await supabaseClient.from('point_products').update({ active: b.dataset.next === '1' }).eq('id', b.dataset.ptToggle); loadPoints(); }));
   document.querySelectorAll('[data-pt-del]').forEach(b => b.addEventListener('click', async () => { if (!confirm('حذف الباقة؟ (الأفضل إخفاؤها إن كان فيها مشتركون)')) return; await supabaseClient.from('point_products').delete().eq('id', b.dataset.ptDel); loadPoints(); }));
@@ -1775,7 +1775,7 @@ async function loadPromos(){
     const u = usage[pr.code] || { all: 0, paid: 0 };
     const useTxt = (pr.code ? u.all + (pr.max_redemptions ? ' / ' + pr.max_redemptions : '') + ' <span style="font-size:11.5px; color:var(--text-muted-light);">(' + u.paid + ' مدفوع)</span>' : '—');
     const expired = pr.ends_at && new Date(pr.ends_at) < new Date();
-    const state = !pr.active ? '<span class="badge-yes" style="background:rgba(120,110,130,.14); color:#6B6072;">معطّل</span>'
+    const state = !pr.active ? '<span class="badge-yes" style="background:rgba(92,123,122,.14); color:#4A6B6C;">معطّل</span>'
       : expired ? '<span class="badge-yes" style="background:rgba(181,85,93,.14); color:#9C3F47;">منتهي</span>'
       : '<span class="badge-yes" style="background:rgba(60,140,90,.14); color:#2E6B45;">فعّال</span>';
     return `<tr>
@@ -2169,7 +2169,7 @@ async function loadTeam(){
 
 // ---------- صورة الأخصائي: رفع / تغيير / حذف ----------
 const SP_PHOTO_BUCKET = 'specialist-photos';
-const SP_PLACEHOLDER = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' fill='%23E6DFDA'/><circle cx='60' cy='46' r='20' fill='%23B8AEC0'/><path d='M20 120c0-26 18-42 40-42s40 16 40 42z' fill='%23B8AEC0'/></svg>";
+const SP_PLACEHOLDER = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' fill='%23F0E7D4'/><circle cx='60' cy='46' r='20' fill='%23A8C4C0'/><path d='M20 120c0-26 18-42 40-42s40 16 40 42z' fill='%23A8C4C0'/></svg>";
 let spAcctOriginalEmail = '';   // بريد الدخول المحفوظ وقت بدء التعديل
 const ACCT_ERR = {
   forbidden: 'ما عندك صلاحية إدارة الفريق.',
@@ -2193,7 +2193,7 @@ async function refreshAcctStatus(id){
   box.textContent = 'جارٍ فحص الحساب...';
   const r = await acctCall({ action: 'status', specialist_id: id });
   if (!r.ok) { box.textContent = r.msg; return; }
-  if (!r.linked) box.innerHTML = '<span style="color:#6B6072;">⚪ غير مربوط بالبوابة. اكتب البريد واضغطي «تحديث البريد الآن».</span>';
+  if (!r.linked) box.innerHTML = '<span style="color:#4A6B6C;">⚪ غير مربوط بالبوابة. اكتب البريد واضغطي «تحديث البريد الآن».</span>';
   else if (!r.has_account) box.innerHTML = '<span style="color:#9A6B1E;">🟠 مربوط بـ <b dir="ltr">' + esc(r.email) + '</b> لكن لا يوجد حساب بهذا البريد بعد. «إنشاء / تعيين كلمة سر» ينشئه جاهزاً.</span>';
   else if (!r.confirmed) box.innerHTML = '<span style="color:#9A6B1E;">🟠 الحساب موجود لكن البريد غير مؤكَّد (لهذا لا يدخل البوابة). تعيين كلمة سر يؤكّده تلقائياً.</span>';
   else box.innerHTML = '<span style="color:#2E6B45;">🟢 حساب مفعّل ✓</span> ' + (r.last_sign_in_at ? '· آخر دخول: ' + new Date(r.last_sign_in_at).toLocaleString('ar-EG') : '· لم يسجّل دخولاً بعد');
@@ -2675,7 +2675,7 @@ async function deleteExercise(id){
 }
 </script>
 
-<script src="/admin/admin-extra.js?v=18"></script>
-<script src="/admin/admin-trainings.js?v=3"></script>
+<script src="/admin/admin-extra.js?v=19"></script>
+<script src="/admin/admin-trainings.js?v=4"></script>
 </body>
 </html>

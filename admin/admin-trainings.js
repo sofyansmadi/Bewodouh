@@ -15,8 +15,8 @@
   const SP = { clinical: 'علم نفس (إكلينيكي/عام/تربوي)', counselling: 'إرشاد نفسي وأسري', social: 'علوم اجتماعية', other: 'تخصص آخر' };
   const ST = { not_started: 'لم يبدأ / اختيار العنوان', proposal: 'إعداد الخطة', framework: 'الإطار النظري والدراسات السابقة', fieldwork: 'التطبيق والتحليل والنتائج', final: 'المراجعة النهائية والتدقيق' };
   const STAT = {
-    pending: { l: 'بانتظار الدفع', c: '#7D5F27', bg: '#FBF1DC' }, paid: { l: 'مدفوع', c: '#2E6B45', bg: '#DCEFE3' },
-    cancelled: { l: 'ملغى', c: '#6B6072', bg: '#ECE8EE' }, refunded: { l: 'مُسترد', c: '#5B4A86', bg: '#E8E2F4' },
+    pending: { l: 'بانتظار الدفع', c: '#0F7C75', bg: '#FFEDE5' }, paid: { l: 'مدفوع', c: '#2E6B45', bg: '#DCEFE3' },
+    cancelled: { l: 'ملغى', c: '#4A6B6C', bg: '#E8F0EE' }, refunded: { l: 'مُسترد', c: '#147A74', bg: '#DDF1EB' },
   };
   const METHOD = { card: 'بطاقة', other: 'أخرى (كليك/تحويل)', request: 'طلب (الرسوم لاحقاً)' };
   const amt = (v) => (v == null ? '—' : n2(v));
@@ -38,7 +38,7 @@
   .trx-kp{ display:flex; gap:10px; flex-wrap:wrap; margin:8px 0; }
   .trx-kp span{ background:var(--fog); border-radius:10px; padding:4px 12px; font-size:13px; }
   .trx-kp b{ font-family:'Noto Kufi Arabic',sans-serif; }
-  .trx-modal{ position:fixed; inset:0; background:rgba(36,29,46,.6); z-index:1150; display:flex; align-items:flex-start; justify-content:center; padding:24px 14px; overflow-y:auto; }
+  .trx-modal{ position:fixed; inset:0; background:rgba(11,74,78,.6); z-index:1150; display:flex; align-items:flex-start; justify-content:center; padding:24px 14px; overflow-y:auto; }
   .trx-box{ background:#fff; border-radius:20px; width:100%; max-width:860px; padding:22px 24px; }
   .trx-box.wide{ max-width:1180px; }
   .trx-hd{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
@@ -124,8 +124,8 @@
       return `<div class="trx-card"><div class="ph" style="background-image:url('${esc(t.image_url || '')}')"></div><div>
         <h3>${esc(t.title)}</h3>
         <div class="trx-meta"><span>📅 ${fmtDT(t.starts_at)} (عمّان)</span><span>⏱ ${t.duration_min} دقيقة</span><span>🔗 <code>/trainings/?t=${esc(t.slug)}</code></span></div>
-        <div style="margin:8px 0;">${t.is_published ? '<span class="trx-chip" style="color:#2E6B45;background:#DCEFE3">منشور</span>' : '<span class="trx-chip" style="color:#6B6072;background:#ECE8EE">مخفي (مسودة)</span>'}
-          ${past ? '<span class="trx-chip" style="color:#6B6072;background:#ECE8EE">انتهى الموعد</span>' : (t.registration_open ? '<span class="trx-chip" style="color:#2E6B45;background:#DCEFE3">التسجيل مفتوح</span>' : '<span class="trx-chip" style="color:#9C3F47;background:#F6E5E7">التسجيل مغلق</span>')}</div>
+        <div style="margin:8px 0;">${t.is_published ? '<span class="trx-chip" style="color:#2E6B45;background:#DCEFE3">منشور</span>' : '<span class="trx-chip" style="color:#4A6B6C;background:#E8F0EE">مخفي (مسودة)</span>'}
+          ${past ? '<span class="trx-chip" style="color:#4A6B6C;background:#E8F0EE">انتهى الموعد</span>' : (t.registration_open ? '<span class="trx-chip" style="color:#2E6B45;background:#DCEFE3">التسجيل مفتوح</span>' : '<span class="trx-chip" style="color:#9C3F47;background:#F6E5E7">التسجيل مغلق</span>')}</div>
         <div class="trx-kp"><span>المقاعد <b>${paid.length + pend.filter(held).length}/${t.seats}</b></span><span>مدفوع <b>${paid.length}</b></span><span>بانتظار الدفع <b>${pend.length}</b></span><span>الإيراد <b>${n2(rev)}</b> د.أ</span></div>
         <div class="trx-acts"><button class="pri" data-regs="${t.id}">التسجيلات (${rs.length})</button><button data-edit="${t.id}">تعديل</button>
           <a href="/trainings/?t=${esc(t.slug)}" target="_blank" rel="noopener">فتح الصفحة</a><button data-copy="${t.id}">نسخ الرابط</button></div></div></div>`;

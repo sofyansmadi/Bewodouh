@@ -9,11 +9,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;700;900&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --ink:#241D2E; --ink-soft:#372C46; --plum:#4A3B5C;
-    --fog:#F3EEEA; --fog-dim:#E6DFDA;
-    --clarity:#C9A15F; --clarity-soft:#E4C98A; --gold-deep:#7D5F27; --rose:#8B6F7E; --alert:#B5555B; --ok:#2E6B45;
-    --text-on-dark:#EDE7E3; --text-muted-dark:#B7ACC4;
-    --text-on-light:#2A2130; --text-muted-light:#6B6072;
+    --ink:#0B4A4E; --ink-soft:#0F5F63; --plum:#0F7C75;
+    --fog:#FFF8EC; --fog-dim:#F0E7D4;
+    --clarity:#FFB89A; --clarity-soft:#FFCDB8; --gold-deep:#0F7C75; --rose:#2F7F76; --alert:#B5555B; --ok:#2E6B45;
+    --text-on-dark:#F4F7F3; --text-muted-dark:#A9CFC8;
+    --text-on-light:#0A393D; --text-muted-light:#4A6B6C;
     --radius:16px; --max:1120px;
   }
   *{box-sizing:border-box;margin:0;padding:0;}
@@ -28,7 +28,7 @@
   .num{ font-variant-numeric:tabular-nums; unicode-bidi:isolate; }
 
   /* ---- hero ---- */
-  .hero{ background:radial-gradient(120% 90% at 80% 0%, var(--ink-soft) 0%, var(--ink) 55%, #1A1522 100%); padding:64px 0 54px; text-align:center; }
+  .hero{ background:radial-gradient(120% 90% at 80% 0%, var(--ink-soft) 0%, var(--ink) 55%, #06333A 100%); padding:64px 0 54px; text-align:center; }
   .eyebrow{ display:inline-flex; align-items:center; gap:8px; font-size:13px; color:var(--clarity-soft); font-weight:600; margin-bottom:12px; }
   .eyebrow::before{ content:""; width:20px; height:1px; background:var(--clarity); }
   .hero h1{ color:var(--fog); font-size:clamp(28px,4.6vw,44px); font-weight:900; line-height:1.4; max-width:22ch; margin:0 auto; }
@@ -41,9 +41,9 @@
   /* ---- list ---- */
   .grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:22px; }
   .card{ background:#fff; border:1px solid var(--fog-dim); border-radius:20px; overflow:hidden; display:flex; flex-direction:column; transition:transform .2s, box-shadow .2s, border-color .2s; }
-  .card:hover{ transform:translateY(-4px); box-shadow:0 18px 40px -22px rgba(36,29,46,.45); border-color:var(--clarity); }
+  .card:hover{ transform:translateY(-4px); box-shadow:0 18px 40px -22px rgba(11,74,78,.45); border-color:var(--clarity); }
   .card .ph{ aspect-ratio:1/1; background:var(--ink) center/cover no-repeat; position:relative; }
-  .card .ph .tag{ position:absolute; inset-block-start:12px; inset-inline-start:12px; background:rgba(36,29,46,.88); color:var(--clarity-soft); font-size:12.5px; font-weight:700; padding:5px 12px; border-radius:100px; backdrop-filter:blur(4px); }
+  .card .ph .tag{ position:absolute; inset-block-start:12px; inset-inline-start:12px; background:rgba(11,74,78,.88); color:var(--clarity-soft); font-size:12.5px; font-weight:700; padding:5px 12px; border-radius:100px; backdrop-filter:blur(4px); }
   .card .bd{ padding:20px 22px 22px; display:flex; flex-direction:column; gap:10px; flex:1; }
   .card h3{ font-size:19px; font-weight:900; line-height:1.55; }
   .card .meta{ display:flex; flex-wrap:wrap; gap:8px 16px; font-size:13.5px; color:var(--text-muted-light); }
@@ -65,13 +65,13 @@
   .back:hover{ color:var(--ink); }
   .detail{ display:grid; grid-template-columns:minmax(0,1fr) 400px; gap:34px; align-items:start; }
   @media (max-width:980px){ .detail{ grid-template-columns:1fr; } }
-  .poster{ width:100%; border-radius:22px; display:block; box-shadow:0 22px 50px -26px rgba(36,29,46,.6); background:var(--ink); aspect-ratio:1/1; object-fit:cover; }
+  .poster{ width:100%; border-radius:22px; display:block; box-shadow:0 22px 50px -26px rgba(11,74,78,.6); background:var(--ink); aspect-ratio:1/1; object-fit:cover; }
   .kicker{ color:var(--gold-deep); font-weight:700; font-size:14px; margin-top:26px; }
   .d-title{ font-size:clamp(25px,3.6vw,34px); font-weight:900; line-height:1.5; margin:4px 0 10px; color:var(--ink); }
   .d-sum{ font-size:16.5px; color:var(--text-on-light); max-width:62ch; }
   .facts{ display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin:24px 0 8px; }
   .fact{ background:#fff; border:1px solid var(--fog-dim); border-radius:14px; padding:14px 16px; display:flex; gap:12px; align-items:flex-start; }
-  .fact svg{ width:22px; height:22px; flex:none; color:var(--clarity); margin-top:3px; }
+  .fact svg{ width:22px; height:22px; flex:none; color:#0F7C75; margin-top:3px; }
   .fact small{ display:block; color:var(--text-muted-light); font-size:12.5px; line-height:1.5; }
   .fact b{ display:block; font-size:15px; line-height:1.55; color:var(--ink); }
   .fact i{ display:block; font-style:normal; font-size:12.5px; color:var(--text-muted-light); margin-top:2px; }
@@ -83,11 +83,11 @@
   .topics li::before{ content:counter(t); width:32px; height:32px; flex:none; border-radius:50%; background:var(--ink); color:var(--clarity-soft); display:grid; place-items:center; font-weight:700; font-size:14px; font-family:'IBM Plex Sans Arabic',sans-serif; }
   .note-box{ background:#fff; border:1px solid var(--fog-dim); border-radius:14px; padding:16px 18px; display:flex; gap:12px; }
   .note-box + .note-box{ margin-top:10px; }
-  .note-box svg{ width:22px; height:22px; flex:none; color:var(--clarity); margin-top:3px; }
+  .note-box svg{ width:22px; height:22px; flex:none; color:#0F7C75; margin-top:3px; }
   .pkgs{ display:grid; grid-template-columns:repeat(auto-fit,minmax(235px,1fr)); gap:14px; }
   .pk{ position:relative; text-align:start; background:#fff; border:2px solid var(--fog-dim); border-radius:18px; padding:20px 18px 18px; cursor:pointer; transition:.18s; display:flex; flex-direction:column; gap:10px; color:inherit; font-size:inherit; }
   .pk:hover{ border-color:var(--clarity-soft); }
-  .pk[aria-checked="true"]{ border-color:var(--clarity); background:rgba(201,161,95,.09); box-shadow:0 0 0 3px rgba(201,161,95,.18); }
+  .pk[aria-checked="true"]{ border-color:var(--clarity); background:rgba(255,184,154,.09); box-shadow:0 0 0 3px rgba(255,184,154,.18); }
   .pk .best{ position:absolute; inset-block-start:-11px; inset-inline-start:16px; background:var(--ink); color:var(--clarity-soft); font-size:12px; font-weight:700; padding:2px 12px; border-radius:100px; }
   .pk .nm{ font-weight:700; font-size:16px; line-height:1.5; color:var(--ink); }
   .pk .pr{ font-size:28px; font-weight:700; color:var(--ink); line-height:1.1; font-family:'IBM Plex Sans Arabic',sans-serif; }
@@ -99,7 +99,7 @@
   .pk .pick{ margin-top:auto; font-size:13.5px; font-weight:700; color:var(--gold-deep); }
 
   /* ---- booking card ---- */
-  .book{ position:sticky; top:84px; background:#fff; border:1px solid var(--fog-dim); border-radius:22px; padding:24px 22px; box-shadow:0 24px 50px -30px rgba(36,29,46,.5); }
+  .book{ position:sticky; top:84px; background:#fff; border:1px solid var(--fog-dim); border-radius:22px; padding:24px 22px; box-shadow:0 24px 50px -30px rgba(11,74,78,.5); }
   @media (min-width:981px){ .book{ max-height:calc(100vh - 104px); overflow-y:auto; scrollbar-width:thin; } }
   @media (max-width:980px){ .book{ position:static; } }
   .book h2{ font-size:21px; font-weight:900; color:var(--ink); }
@@ -116,12 +116,12 @@
   .fld .hint{ font-size:12.5px; color:var(--text-muted-light); margin-top:4px; line-height:1.6; }
   input[type=text],input[type=email],input[type=tel],select,textarea{ width:100%; font-family:inherit; font-size:15px; color:var(--text-on-light); background:#fff; border:1.5px solid var(--fog-dim); border-radius:12px; padding:11px 13px; transition:border-color .15s, box-shadow .15s; }
   textarea{ resize:vertical; min-height:84px; line-height:1.7; }
-  input:focus,select:focus,textarea:focus{ outline:none; border-color:var(--clarity); box-shadow:0 0 0 3px rgba(201,161,95,.2); }
+  input:focus,select:focus,textarea:focus{ outline:none; border-color:var(--clarity); box-shadow:0 0 0 3px rgba(255,184,154,.2); }
   input.bad,select.bad,textarea.bad{ border-color:var(--alert); }
   .opts{ display:grid; gap:8px; }
   .opt{ display:flex; gap:10px; align-items:flex-start; border:1.5px solid var(--fog-dim); border-radius:12px; padding:10px 12px; cursor:pointer; font-size:14px; line-height:1.6; transition:.15s; }
   .opt:hover{ border-color:var(--clarity-soft); }
-  .opt:has(input:checked){ border-color:var(--clarity); background:rgba(201,161,95,.08); }
+  .opt:has(input:checked){ border-color:var(--clarity); background:rgba(255,184,154,.08); }
   .opt input{ margin-top:5px; accent-color:var(--gold-deep); flex:none; }
   .opt small{ display:block; color:var(--text-muted-light); font-size:12.5px; }
   .opt.off{ opacity:.5; cursor:not-allowed; }
@@ -140,9 +140,9 @@
   .hp{ position:absolute; inset-inline-start:-9999px; width:1px; height:1px; opacity:0; }
 
   /* ---- result / return panel ---- */
-  .res{ max-width:640px; margin:10px auto 0; background:#fff; border:1px solid var(--fog-dim); border-radius:24px; padding:34px 28px; text-align:center; box-shadow:0 24px 50px -30px rgba(36,29,46,.45); }
+  .res{ max-width:640px; margin:10px auto 0; background:#fff; border:1px solid var(--fog-dim); border-radius:24px; padding:34px 28px; text-align:center; box-shadow:0 24px 50px -30px rgba(11,74,78,.45); }
   .res .ic{ width:68px; height:68px; margin:0 auto 14px; border-radius:50%; display:grid; place-items:center; background:#DCEFE3; color:var(--ok); }
-  .res .ic.warn{ background:#FBF1DC; color:var(--gold-deep); }
+  .res .ic.warn{ background:#FFEDE5; color:var(--gold-deep); }
   .res .ic svg{ width:34px; height:34px; }
   .res h2{ font-size:24px; font-weight:900; color:var(--ink); }
   .res p{ color:var(--text-muted-light); margin-top:8px; }
@@ -522,7 +522,7 @@
     const { data } = await sb.rpc('training_reg_status', { p_id: id });
     if (!data || data.status !== 'pending' || data.expired) return;
     const form = $('regForm'); if (!form) return;
-    form.insertAdjacentHTML('beforebegin', '<div class="err" style="background:#FBF1DC;color:#7D5F27" id="cancelBox">' + L('لم تكتمل عملية الدفع. مقعدك ما زال محجوزاً لوقت قصير.', 'The payment was not completed. Your seat is still held for a short time.') + ' <button class="btn" id="cancelPay" type="button" style="margin-top:8px;padding:8px 18px;font-size:14px">' + L('أكمل الدفع', 'Complete payment') + '</button></div>');
+    form.insertAdjacentHTML('beforebegin', '<div class="err" style="background:#FFEDE5;color:#0F7C75" id="cancelBox">' + L('لم تكتمل عملية الدفع. مقعدك ما زال محجوزاً لوقت قصير.', 'The payment was not completed. Your seat is still held for a short time.') + ' <button class="btn" id="cancelPay" type="button" style="margin-top:8px;padding:8px 18px;font-size:14px">' + L('أكمل الدفع', 'Complete payment') + '</button></div>');
     $('cancelPay').addEventListener('click', () => payFor(id, $('cancelPay')));
   }
 

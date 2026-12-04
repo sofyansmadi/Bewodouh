@@ -8,15 +8,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;700;900&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root{ --ink:#241D2E; --ink-soft:#372C46; --fog:#F3EEEA; --fog-dim:#E6DFDA; --clarity:#C9A15F; --clarity-soft:#E4C98A; --alert:#B5555B; --ok:#2E6B45;
-    --text-muted-light:#6B6072; --text-on-light:#2A2130; --max:600px; }
+  :root{ --ink:#0B4A4E; --ink-soft:#0F5F63; --fog:#FFF8EC; --fog-dim:#F0E7D4; --clarity:#FFB89A; --clarity-soft:#FFCDB8; --alert:#B5555B; --ok:#2E6B45;
+    --text-muted-light:#4A6B6C; --text-on-light:#0A393D; --max:600px; }
   *{box-sizing:border-box;margin:0;padding:0;}
   body{ font-family:'IBM Plex Sans Arabic', sans-serif; background:var(--fog); color:var(--text-on-light); line-height:1.9; -webkit-font-smoothing:antialiased; }
   h1,h2,.kufi{ font-family:'Noto Kufi Arabic', sans-serif; }
   a{ color:inherit; text-decoration:none; }
   .wrap{ max-width:var(--max); margin:0 auto; padding:0 20px; }
   main{ padding:34px 0 90px; }
-  .card{ background:#fff; border:1px solid var(--fog-dim); border-radius:20px; padding:28px 26px; box-shadow:0 24px 50px -34px rgba(36,29,46,.3); text-align:center; }
+  .card{ background:#fff; border:1px solid var(--fog-dim); border-radius:20px; padding:28px 26px; box-shadow:0 24px 50px -34px rgba(11,74,78,.3); text-align:center; }
   .who{ display:flex; gap:16px; align-items:center; margin-bottom:20px; text-align:start; }
   .who img{ width:72px; height:90px; border-radius:14px; object-fit:cover; object-position:50% 20%; background:var(--fog-dim); flex:none; }
   .who h1{ font-size:19px; line-height:1.5; } .who p{ font-size:13px; color:var(--text-muted-light); }
@@ -27,7 +27,7 @@
   .btn{ display:block; width:100%; background:var(--clarity); color:var(--ink); border:none; border-radius:100px; padding:16px 24px; font-family:inherit; font-weight:700; font-size:17px; cursor:pointer; margin-top:12px; }
   .btn:disabled{ background:var(--fog-dim); color:var(--text-muted-light); cursor:default; }
   .note{ font-size:13px; color:var(--text-muted-light); margin-top:10px; }
-  .tips{ text-align:start; list-style:none; padding:14px 16px; margin-top:20px; background:#FBF6EC; border:1px solid #EBD9B5; border-radius:14px; display:grid; gap:6px; font-size:13.5px; }
+  .tips{ text-align:start; list-style:none; padding:14px 16px; margin-top:20px; background:#FFF3EC; border:1px solid #FFD9C9; border-radius:14px; display:grid; gap:6px; font-size:13.5px; }
   .tips li::before{ content:'✓'; color:var(--ok); font-weight:900; margin-inline-end:8px; }
   .err{ color:var(--alert); font-size:13.5px; margin-top:10px; min-height:20px; }
   .big{ font-size:44px; margin-bottom:6px; }
@@ -49,7 +49,7 @@ document.title = t('جلستك — بوضوح', 'Your session — Bewoduh');
 document.getElementById('loading').textContent = t('جارٍ التحميل...', 'Loading...');
 const TOKEN = new URLSearchParams(location.search).get('c') || '';
 const LOC = EN ? 'en-GB' : 'ar-JO-u-nu-latn';
-const msg = (icon, title, text) => { box.innerHTML = `<div class="big">${icon}</div><h1 class="kufi" style="font-size:20px;margin-bottom:8px;">${esc(title)}</h1><p style="color:var(--text-muted-light);">${esc(text)}</p><p style="margin-top:20px;"><a href="${EN ? '/en/' : '/'}" style="color:var(--clarity);font-weight:700;text-decoration:underline;">${t('العودة للرئيسية', 'Back to home')}</a></p>`; };
+const msg = (icon, title, text) => { box.innerHTML = `<div class="big">${icon}</div><h1 class="kufi" style="font-size:20px;margin-bottom:8px;">${esc(title)}</h1><p style="color:var(--text-muted-light);">${esc(text)}</p><p style="margin-top:20px;"><a href="${EN ? '/en/' : '/'}" style="color:#0F7C75;font-weight:700;text-decoration:underline;">${t('العودة للرئيسية', 'Back to home')}</a></p>`; };
 const pad = (n) => String(n).padStart(2, '0');
 const clock = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (d ? d + (EN ? 'd ' : 'ي ') : '') + pad(h) + ':' + pad(m) + ':' + pad(x); };
 
@@ -87,7 +87,7 @@ async function init() {
     if (e || !data || !data.url) { const m = (e && e.message) || ''; err.textContent = /not_open_yet/.test(m) ? t('الغرفة لم تُفتح بعد.', 'The room has not opened yet.') : /session_closed/.test(m) ? t('انتهت مهلة دخول هذه الجلسة.', 'The entry window for this session has ended.') : t('تعذّر فتح الغرفة. حاول مرة أخرى.', 'Could not open the room. Please try again.'); return; }
     const url = data.url + '#config.prejoinPageEnabled=true&userInfo.displayName=' + encodeURIComponent(JSON.stringify(data.display_name || ''));
     const w = window.open(url, '_blank', 'noopener');
-    if (!w) { err.innerHTML = `<a href="${esc(url)}" target="_blank" rel="noopener" style="color:var(--clarity);font-weight:700;text-decoration:underline;">${t('اضغط هنا لفتح الغرفة', 'Click here to open the room')}</a>`; }
+    if (!w) { err.innerHTML = `<a href="${esc(url)}" target="_blank" rel="noopener" style="color:#0F7C75;font-weight:700;text-decoration:underline;">${t('اضغط هنا لفتح الغرفة', 'Click here to open the room')}</a>`; }
   });
 }
 init().catch((e) => { console.error('session page:', e); msg('⚠', t('تعذّر تحميل الصفحة', 'Could not load the page'), t('حدّث الصفحة أو تواصل معنا: hello@bewoduh.com أو واتساب +44 7832 339216', 'Reload the page or contact us: hello@bewoduh.com or WhatsApp +44 7832 339216')); });

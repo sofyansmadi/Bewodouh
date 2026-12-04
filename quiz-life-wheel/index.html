@@ -9,11 +9,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;700;900&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --ink:#241D2E; --ink-soft:#372C46; --plum:#4A3B5C;
-    --fog:#F3EEEA; --fog-dim:#E6DFDA;
-    --clarity:#C9A15F; --clarity-soft:#E4C98A; --rose:#8B6F7E; --alert:#B5555B;
-    --text-on-dark:#EDE7E3; --text-muted-dark:#B7ACC4;
-    --text-on-light:#2A2130; --text-muted-light:#6B6072;
+    --ink:#0B4A4E; --ink-soft:#0F5F63; --plum:#0F7C75;
+    --fog:#FFF8EC; --fog-dim:#F0E7D4;
+    --clarity:#FFB89A; --clarity-soft:#FFCDB8; --rose:#2F7F76; --alert:#B5555B;
+    --text-on-dark:#F4F7F3; --text-muted-dark:#A9CFC8;
+    --text-on-light:#0A393D; --text-muted-light:#4A6B6C;
     --radius:14px; --max:900px;
   }
   *{box-sizing:border-box;margin:0;padding:0;}
@@ -22,7 +22,7 @@
   a{ color:inherit; text-decoration:none; }
   .wrap{ max-width:var(--max); margin:0 auto; padding:0 24px; }
 
-  nav{ position:sticky; top:0; z-index:50; background:rgba(36,29,46,.92); backdrop-filter:blur(8px); border-bottom:1px solid rgba(255,255,255,.06); }
+  nav{ position:sticky; top:0; z-index:50; background:rgba(11,74,78,.92); backdrop-filter:blur(8px); border-bottom:1px solid rgba(255,255,255,.06); }
   nav .wrap{ display:flex; align-items:center; justify-content:space-between; padding:16px 24px; max-width:1080px; }
   .brand{ font-family:'Noto Kufi Arabic',sans-serif; font-weight:900; font-size:22px; color:var(--fog); text-decoration:none; }
   .brand span{ color:var(--clarity); }
@@ -33,7 +33,7 @@
   a.nav-cta:hover{ background:var(--clarity-soft); }
   @media (max-width:780px){ .nav-links{ display:none; } }
 
-  .page-head{ background:radial-gradient(120% 90% at 75% 0%, var(--ink-soft) 0%, var(--ink) 55%, #1A1522 100%); padding:64px 0 48px; text-align:center; }
+  .page-head{ background:radial-gradient(120% 90% at 75% 0%, var(--ink-soft) 0%, var(--ink) 55%, #06333A 100%); padding:64px 0 48px; text-align:center; }
   .eyebrow{ display:inline-flex; align-items:center; gap:8px; font-size:13px; color:var(--clarity-soft); font-weight:600; margin-bottom:14px; justify-content:center; }
   .eyebrow::before{ content:""; width:20px; height:1px; background:var(--clarity-soft); display:inline-block; }
   .page-head h1{ color:var(--fog); font-size:clamp(28px,4.4vw,42px); font-weight:900; max-width:22ch; margin:0 auto; line-height:1.4; }
@@ -44,7 +44,7 @@
   .tool-grid{ display:grid; grid-template-columns:1fr 1fr; gap:40px; align-items:start; }
   @media (max-width:860px){ .tool-grid{ grid-template-columns:1fr; } }
 
-  .chart-card{ background:#fff; border:1px solid var(--fog-dim); border-radius:20px; padding:30px; box-shadow:0 24px 50px -30px rgba(36,29,46,.2); position:sticky; top:90px; }
+  .chart-card{ background:#fff; border:1px solid var(--fog-dim); border-radius:20px; padding:30px; box-shadow:0 24px 50px -30px rgba(11,74,78,.2); position:sticky; top:90px; }
   .chart-card svg{ width:100%; height:auto; display:block; }
   .avg-line{ text-align:center; margin-top:10px; font-size:14px; color:var(--text-muted-light); }
   .avg-line b{ color:var(--ink); font-family:'Noto Kufi Arabic',sans-serif; font-size:18px; }
@@ -54,14 +54,14 @@
   .slider-item:last-child{ margin-bottom:0; }
   .slider-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
   .slider-head label{ font-family:'Noto Kufi Arabic',sans-serif; font-weight:700; font-size:15px; color:var(--ink); }
-  .slider-value{ font-family:'Noto Kufi Arabic',sans-serif; font-weight:900; font-size:16px; color:var(--clarity); min-width:24px; text-align:center; }
+  .slider-value{ font-family:'Noto Kufi Arabic',sans-serif; font-weight:900; font-size:16px; color:#0F7C75; min-width:24px; text-align:center; }
   input[type="range"]{
     width:100%; -webkit-appearance:none; height:6px; border-radius:100px; background:var(--fog-dim); outline:none;
   }
   input[type="range"]::-webkit-slider-thumb{
-    -webkit-appearance:none; width:20px; height:20px; border-radius:50%; background:var(--clarity); cursor:pointer; border:3px solid #fff; box-shadow:0 2px 6px rgba(36,29,46,.3);
+    -webkit-appearance:none; width:20px; height:20px; border-radius:50%; background:var(--clarity); cursor:pointer; border:3px solid #fff; box-shadow:0 2px 6px rgba(11,74,78,.3);
   }
-  input[type="range"]::-moz-range-thumb{ width:20px; height:20px; border-radius:50%; background:var(--clarity); cursor:pointer; border:3px solid #fff; box-shadow:0 2px 6px rgba(36,29,46,.3); }
+  input[type="range"]::-moz-range-thumb{ width:20px; height:20px; border-radius:50%; background:var(--clarity); cursor:pointer; border:3px solid #fff; box-shadow:0 2px 6px rgba(11,74,78,.3); }
 
   .analysis-btn{ background:var(--ink); color:var(--fog); font-weight:700; font-size:14.5px; padding:14px 30px; border-radius:100px; border:none; cursor:pointer; font-family:inherit; width:100%; margin-top:10px; transition:.2s; }
   .analysis-btn:hover{ background:var(--ink-soft); }
@@ -72,7 +72,7 @@
   .analysis-block h3{ font-size:20px; color:var(--ink); margin-bottom:14px; }
   .analysis-block p{ font-size:15px; color:var(--text-muted-light); margin-bottom:10px; }
   .weak-tag{ display:inline-block; background:rgba(181,85,91,.12); color:var(--alert); font-weight:700; font-size:13px; padding:5px 14px; border-radius:100px; margin:4px 4px 4px 0; }
-  .strong-tag{ display:inline-block; background:rgba(201,161,95,.15); color:#8a6a2e; font-weight:700; font-size:13px; padding:5px 14px; border-radius:100px; margin:4px 4px 4px 0; }
+  .strong-tag{ display:inline-block; background:rgba(255,184,154,.15); color:#0F7C75; font-weight:700; font-size:13px; padding:5px 14px; border-radius:100px; margin:4px 4px 4px 0; }
 
   .cta-box{ margin-top:26px; background:var(--ink); border-radius:18px; padding:28px 26px; text-align:center; background:radial-gradient(140% 140% at 50% 0%, var(--ink-soft), var(--ink)); }
   .cta-box h3{ color:var(--fog); font-size:18px; margin-bottom:8px; }
@@ -176,7 +176,7 @@ function buildStaticGrid(){
     const poly = document.createElementNS(svgNS, 'polygon');
     poly.setAttribute('points', pts);
     poly.setAttribute('fill', 'none');
-    poly.setAttribute('stroke', '#E6DFDA');
+    poly.setAttribute('stroke', '#F0E7D4');
     poly.setAttribute('stroke-width', '1');
     svg.appendChild(poly);
   });
@@ -186,7 +186,7 @@ function buildStaticGrid(){
     const line = document.createElementNS(svgNS, 'line');
     line.setAttribute('x1', x1); line.setAttribute('y1', y1);
     line.setAttribute('x2', x2); line.setAttribute('y2', y2);
-    line.setAttribute('stroke', '#E6DFDA'); line.setAttribute('stroke-width', '1');
+    line.setAttribute('stroke', '#F0E7D4'); line.setAttribute('stroke-width', '1');
     svg.appendChild(line);
 
     const [lx, ly] = polar(maxR + 34, i * (360 / n));
@@ -196,7 +196,7 @@ function buildStaticGrid(){
     text.setAttribute('dominant-baseline', 'middle');
     text.setAttribute('font-size', '12.5');
     text.setAttribute('font-family', "'IBM Plex Sans Arabic', sans-serif");
-    text.setAttribute('fill', '#2A2130');
+    text.setAttribute('fill', '#0A393D');
     text.setAttribute('font-weight', '600');
     text.textContent = d.label;
     svg.appendChild(text);
@@ -206,8 +206,8 @@ function buildStaticGrid(){
 let dataPolygon, dataDots;
 function buildDataLayer(){
   dataPolygon = document.createElementNS(svgNS, 'polygon');
-  dataPolygon.setAttribute('fill', 'rgba(201,161,95,.28)');
-  dataPolygon.setAttribute('stroke', '#C9A15F');
+  dataPolygon.setAttribute('fill', 'rgba(255,184,154,.28)');
+  dataPolygon.setAttribute('stroke', '#FFB89A');
   dataPolygon.setAttribute('stroke-width', '2.5');
   dataPolygon.setAttribute('stroke-linejoin', 'round');
   svg.appendChild(dataPolygon);
@@ -215,7 +215,7 @@ function buildDataLayer(){
   dataDots = dims.map(() => {
     const c = document.createElementNS(svgNS, 'circle');
     c.setAttribute('r', '4.5');
-    c.setAttribute('fill', '#241D2E');
+    c.setAttribute('fill', '#0B4A4E');
     c.setAttribute('stroke', '#fff');
     c.setAttribute('stroke-width', '1.5');
     svg.appendChild(c);

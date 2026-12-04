@@ -9,11 +9,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;700;900&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --ink:#241D2E; --ink-soft:#372C46; --plum:#4A3B5C;
-    --fog:#F3EEEA; --fog-dim:#E6DFDA;
-    --clarity:#C9A15F; --clarity-soft:#E4C98A; --rose:#8B6F7E; --alert:#B5555B;
-    --text-on-dark:#EDE7E3; --text-muted-dark:#B7ACC4;
-    --text-on-light:#2A2130; --text-muted-light:#6B6072;
+    --ink:#0B4A4E; --ink-soft:#0F5F63; --plum:#0F7C75;
+    --fog:#FFF8EC; --fog-dim:#F0E7D4;
+    --clarity:#FFB89A; --clarity-soft:#FFCDB8; --rose:#2F7F76; --alert:#B5555B;
+    --text-on-dark:#F4F7F3; --text-muted-dark:#A9CFC8;
+    --text-on-light:#0A393D; --text-muted-light:#4A6B6C;
     --radius:14px; --max:1080px;
   }
   *{box-sizing:border-box;margin:0;padding:0;}
@@ -25,7 +25,7 @@
   .eyebrow{ display:inline-flex; align-items:center; gap:8px; font-size:13px; color:var(--clarity); font-weight:600; margin-bottom:14px; }
   .eyebrow::before{ content:""; width:20px; height:1px; background:var(--clarity); display:inline-block; }
 
-  .hero{ background:radial-gradient(120% 90% at 25% 0%, var(--ink-soft) 0%, var(--ink) 55%, #1A1522 100%); padding:76px 0 60px; text-align:center; }
+  .hero{ background:radial-gradient(120% 90% at 25% 0%, var(--ink-soft) 0%, var(--ink) 55%, #06333A 100%); padding:76px 0 60px; text-align:center; }
   .hero .eyebrow{ justify-content:center; color:var(--clarity-soft); }
   .hero h1{ color:var(--fog); font-size:clamp(30px,4.8vw,46px); font-weight:900; max-width:22ch; margin:0 auto; line-height:1.4; }
   .hero p{ color:var(--text-muted-dark); font-size:16px; max-width:52ch; margin:16px auto 0; }
@@ -46,7 +46,7 @@
     transition:.2s; text-align:center;
   }
   .type-card:hover{ border-color:var(--clarity); transform:translateY(-3px); }
-  .type-card.selected{ border-color:var(--clarity); background:rgba(201,161,95,.08); }
+  .type-card.selected{ border-color:var(--clarity); background:rgba(255,184,154,.08); }
   .type-icon{ width:48px; height:48px; border-radius:50%; background:var(--ink); display:flex; align-items:center; justify-content:center; margin:0 auto 16px; }
   .type-icon svg{ width:22px; height:22px; color:var(--clarity-soft); }
   .type-card h3{ font-size:15.5px; margin-bottom:8px; }
@@ -56,7 +56,7 @@
   .triage-block{ display:none; margin-top:40px; }
   .triage-block.active{ display:block; animation:fadeIn .35s ease; }
   @keyframes fadeIn{ from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);} }
-  .triage-card{ background:#fff; border:1px solid var(--fog-dim); border-radius:20px; padding:36px 32px; max-width:640px; margin:0 auto; box-shadow:0 24px 50px -30px rgba(36,29,46,.2); }
+  .triage-card{ background:#fff; border:1px solid var(--fog-dim); border-radius:20px; padding:36px 32px; max-width:640px; margin:0 auto; box-shadow:0 24px 50px -30px rgba(11,74,78,.2); }
   @media (max-width:600px){ .triage-card{ padding:26px 20px; } }
   .progress-row{ display:flex; align-items:center; gap:14px; margin-bottom:26px; }
   .progress-track{ flex:1; height:6px; background:var(--fog-dim); border-radius:100px; overflow:hidden; }
@@ -90,7 +90,7 @@
   @media (max-width:900px){ .pkg-grid{ grid-template-columns:repeat(2,1fr); } }
   @media (max-width:560px){ .pkg-grid{ grid-template-columns:1fr; } }
   .pkg-card{ background:#fff; border:1.5px solid var(--fog-dim); border-radius:18px; padding:26px 22px; position:relative; transition:.2s; }
-  .pkg-card.recommended{ border-color:var(--clarity); box-shadow:0 20px 40px -24px rgba(201,161,95,.4); }
+  .pkg-card.recommended{ border-color:var(--clarity); box-shadow:0 20px 40px -24px rgba(255,184,154,.4); }
   .pkg-badge{ position:absolute; top:-11px; left:20px; background:var(--clarity); color:var(--ink); font-size:11px; font-weight:700; padding:4px 12px; border-radius:100px; }
   .pkg-card h3{ font-size:16px; margin-bottom:6px; }
   .pkg-card .pkg-desc{ font-size:12.5px; color:var(--text-muted-light); margin-bottom:16px; min-height:32px; }
@@ -106,7 +106,7 @@
   .payment-icons .pm-wordmark{ font-family:'Noto Kufi Arabic', sans-serif; font-weight:900; font-size:15px; letter-spacing:.01em; }
 
   /* ---------- BOOKING FORM ---------- */
-  .booking-card{ background:#fff; border:1px solid var(--fog-dim); border-radius:20px; padding:38px 34px; box-shadow:0 24px 50px -30px rgba(36,29,46,.2); }
+  .booking-card{ background:#fff; border:1px solid var(--fog-dim); border-radius:20px; padding:38px 34px; box-shadow:0 24px 50px -30px rgba(11,74,78,.2); }
   @media (max-width:600px){ .booking-card{ padding:26px 20px; } }
   .field{ margin-bottom:20px; }
   .field label{ display:block; font-family:'Noto Kufi Arabic',sans-serif; font-weight:700; font-size:14px; color:var(--ink); margin-bottom:8px; }
@@ -125,14 +125,14 @@
   .slot-btn:hover{ border-color:var(--clarity); background:#fff; }
   .slot-btn[aria-pressed="true"]{ background:var(--ink); color:var(--fog); border-color:var(--ink); }
   .slot-btn[aria-pressed="true"] small{ color:var(--clarity-soft); }
-  .slot-btn:focus-visible{ outline:3px solid rgba(201,161,95,.6); outline-offset:2px; }
+  .slot-btn:focus-visible{ outline:3px solid rgba(255,184,154,.6); outline-offset:2px; }
   /* منتقي المواعيد: شريط المنطقة الزمنية + شريط الأيام + أوقات اليوم + ملخص الموعد */
   .tz-bar{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; background:#fff; border:1.5px solid var(--fog-dim); border-radius:14px; padding:10px 14px; margin-bottom:14px; font-size:13.5px; }
   .tz-bar .tz-lbl{ font-weight:700; color:var(--ink); }
   .tz-bar select{ border:1.5px solid var(--fog-dim); border-radius:10px; padding:8px 10px; font-family:inherit; font-size:13.5px; background:var(--fog); color:var(--text-on-light); min-height:40px; max-width:100%; }
   .tz-bar .tz-note{ font-size:12px; color:var(--text-muted-light); }
-  .tz-bar .tz-reset{ border:none; background:none; color:var(--clarity); font-family:inherit; font-size:12.5px; text-decoration:underline; cursor:pointer; padding:4px; }
-  .pick-summary{ margin-top:16px; padding:12px 14px; border-radius:12px; background:rgba(201,161,95,.13); border:1px solid rgba(201,161,95,.4); font-size:14px; line-height:1.8; color:var(--ink); }
+  .tz-bar .tz-reset{ border:none; background:none; color:#0F7C75; font-family:inherit; font-size:12.5px; text-decoration:underline; cursor:pointer; padding:4px; }
+  .pick-summary{ margin-top:16px; padding:12px 14px; border-radius:12px; background:rgba(255,184,154,.13); border:1px solid rgba(255,184,154,.4); font-size:14px; line-height:1.8; color:var(--ink); }
   .pick-summary .tzline{ font-size:12.5px; color:var(--text-muted-light); }
 
   .btn-primary{ background:var(--ink); color:var(--fog); font-weight:700; font-size:15px; padding:14px 30px; border-radius:100px; border:none; cursor:pointer; font-family:inherit; transition:.2s; width:100%; }
@@ -158,7 +158,7 @@
   /* ---------- FAQ ---------- */
   .faq-item{ border-bottom:1px solid var(--fog-dim); padding:22px 0; }
   .faq-q{ font-family:'Noto Kufi Arabic',sans-serif; font-weight:700; font-size:16px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; }
-  .faq-q svg{ width:16px; height:16px; color:var(--clarity); flex-shrink:0; transition:.2s; }
+  .faq-q svg{ width:16px; height:16px; color:#0F7C75; flex-shrink:0; transition:.2s; }
   .faq-item.open .faq-q svg{ transform:rotate(180deg); }
   .faq-a{ max-height:0; overflow:hidden; transition:max-height .3s ease; }
   .faq-item.open .faq-a{ max-height:200px; }
@@ -328,7 +328,7 @@
             <button type="button" id="bkPromoApply" style="white-space:nowrap; background:var(--ink); color:var(--fog); border:none; border-radius:12px; padding:0 20px; font-family:inherit; font-weight:700; font-size:14px; cursor:pointer;">Apply</button>
           </div>
           <div id="promoMsg" role="status" style="font-size:13px; margin-top:8px; min-height:18px;"></div>
-          <div id="priceSummary" style="display:none; margin-top:10px; padding:12px 14px; background:#F7F2EA; border:1px solid #EBD9B5; border-radius:12px; font-size:14.5px; font-weight:700;"></div>
+          <div id="priceSummary" style="display:none; margin-top:10px; padding:12px 14px; background:#FFFBF3; border:1px solid #FFD9C9; border-radius:12px; font-size:14.5px; font-weight:700;"></div>
         </div>
         <div class="field">
           <div id="dtField">
@@ -350,14 +350,14 @@
           <label class="pm-opt"><input type="radio" name="bkPayMethod" value="card" checked><span>Bank card<small>Visa / Mastercard / Apple Pay — instant</small></span></label>
           <label class="pm-opt" style="display:none"><input type="radio" name="bkPayMethod" value="cliq"><span>CliQ — for payments from Jordan<small>Instant transfer in Jordanian dinars from your banking app</small></span></label>
         </div>
-        <ul style="list-style:none; padding:14px 16px; margin:4px 0 18px; display:grid; gap:7px; font-size:13.5px; color:var(--text-muted-light); background:#F7F2EA; border:1px solid #EBD9B5; border-radius:14px;">
+        <ul style="list-style:none; padding:14px 16px; margin:4px 0 18px; display:grid; gap:7px; font-size:13.5px; color:var(--text-muted-light); background:#FFFBF3; border:1px solid #FFD9C9; border-radius:14px;">
           <li><span style="color:#3C8C5A; font-weight:900;">✓</span> Your session is confirmed right after payment, and the session link reaches your email</li>
           <li><span style="color:#3C8C5A; font-weight:900;">✓</span> Fully confidential between you and your specialist</li>
           <li><span style="color:#3C8C5A; font-weight:900;">✓</span> Free rescheduling up to 24 hours before your session</li>
           <li><span style="color:#3C8C5A; font-weight:900;">✓</span> Not a fit? You can ask to change your specialist at any time</li>
         </ul>
         <button type="submit" class="btn-primary">Confirm & continue to payment</button>
-        <p style="text-align:center; font-size:12.5px; color:var(--text-muted-light); margin-top:14px;">By sending this request you agree to the <a href="/en/terms/" target="_blank" rel="noopener" style="color:var(--clarity); font-weight:700; text-decoration:underline;">Terms of Use, including the cancellation and refund policy</a>, and the <a href="/en/privacy/" target="_blank" rel="noopener" style="color:var(--clarity); font-weight:700; text-decoration:underline;">Privacy Policy</a>.</p>
+        <p style="text-align:center; font-size:12.5px; color:var(--text-muted-light); margin-top:14px;">By sending this request you agree to the <a href="/en/terms/" target="_blank" rel="noopener" style="color:#0F7C75; font-weight:700; text-decoration:underline;">Terms of Use, including the cancellation and refund policy</a>, and the <a href="/en/privacy/" target="_blank" rel="noopener" style="color:#0F7C75; font-weight:700; text-decoration:underline;">Privacy Policy</a>.</p>
       </form>
 
       <div class="success-box" id="successBox">
@@ -922,7 +922,7 @@ document.querySelectorAll('.faq-q').forEach(q => {
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/supabase-config.js"></script>
 <script src="/tz-utils.js"></script>
-<script src="/slot-picker.js?v=1"></script>
+<script src="/slot-picker.js?v=2"></script>
 <script>
 /* Sync the booking form's package list and the real prices (PACKAGE_PRICES_USD) with the
    packages table in Supabase, the same source <pricing-cards> uses. Without this, renaming
@@ -962,6 +962,6 @@ document.querySelectorAll('.faq-q').forEach(q => {
   document.write('<scr' + 'ipt src="/components.js?v=' + Date.now() + '"></scr' + 'ipt>');
 </script>
 <script src="/currency.js?v=1"></script>
-<script src="/book-focus.js?v=1"></script>
+<script src="/book-focus.js?v=2"></script>
 </body>
 </html>

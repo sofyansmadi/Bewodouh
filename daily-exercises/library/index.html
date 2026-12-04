@@ -9,11 +9,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;700;900&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --ink:#241D2E; --ink-soft:#372C46; --plum:#4A3B5C;
-    --fog:#F3EEEA; --fog-dim:#E6DFDA;
-    --clarity:#C9A15F; --clarity-soft:#E4C98A; --rose:#8B6F7E; --alert:#B5555B;
-    --text-on-dark:#EDE7E3; --text-muted-dark:#B7ACC4;
-    --text-on-light:#2A2130; --text-muted-light:#6B6072;
+    --ink:#0B4A4E; --ink-soft:#0F5F63; --plum:#0F7C75;
+    --fog:#FFF8EC; --fog-dim:#F0E7D4;
+    --clarity:#FFB89A; --clarity-soft:#FFCDB8; --rose:#2F7F76; --alert:#B5555B;
+    --text-on-dark:#F4F7F3; --text-muted-dark:#A9CFC8;
+    --text-on-light:#0A393D; --text-muted-light:#4A6B6C;
     --radius:14px; --max:1080px;
   }
   *{box-sizing:border-box;margin:0;padding:0;}
@@ -53,10 +53,10 @@
   @media (max-width:600px){ .content-grid{ grid-template-columns:1fr; } }
 
   .content-card{ background:#fff; border:1px solid var(--fog-dim); border-radius:18px; overflow:hidden; transition:.2s; display:block; }
-  .content-card:hover{ transform:translateY(-3px); box-shadow:0 20px 40px -30px rgba(36,29,46,.25); }
+  .content-card:hover{ transform:translateY(-3px); box-shadow:0 20px 40px -30px rgba(11,74,78,.25); }
   .content-thumb{ width:100%; height:160px; object-fit:cover; display:block; background:var(--fog-dim); }
   .content-body{ padding:18px 18px 20px; }
-  .content-type-tag{ display:inline-block; font-size:11px; font-weight:700; color:var(--clarity); background:var(--fog); padding:4px 10px; border-radius:100px; margin-bottom:10px; }
+  .content-type-tag{ display:inline-block; font-size:11px; font-weight:700; color:#0F7C75; background:var(--fog); padding:4px 10px; border-radius:100px; margin-bottom:10px; }
   .content-card h3{ font-size:15.5px; font-weight:700; margin-bottom:6px; }
   .content-card p{ font-size:13px; color:var(--text-muted-light); margin-bottom:10px; }
   .content-duration{ font-size:12px; color:var(--text-muted-light); }

@@ -8,15 +8,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;700;900&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root{ --ink:#241D2E; --ink-soft:#372C46; --fog:#F3EEEA; --fog-dim:#E6DFDA; --clarity:#C9A15F; --clarity-soft:#E4C98A; --alert:#B5555B; --ok:#2E6B45;
-    --text-muted-light:#6B6072; --text-on-light:#2A2130; --max:640px; }
+  :root{ --ink:#0B4A4E; --ink-soft:#0F5F63; --fog:#FFF8EC; --fog-dim:#F0E7D4; --clarity:#FFB89A; --clarity-soft:#FFCDB8; --alert:#B5555B; --ok:#2E6B45;
+    --text-muted-light:#4A6B6C; --text-on-light:#0A393D; --max:640px; }
   *{box-sizing:border-box;margin:0;padding:0;}
   body{ font-family:'IBM Plex Sans Arabic', sans-serif; background:var(--fog); color:var(--text-on-light); line-height:1.9; -webkit-font-smoothing:antialiased; }
   h1,h2,.kufi{ font-family:'Noto Kufi Arabic', sans-serif; }
   a{ color:inherit; text-decoration:none; }
   .wrap{ max-width:var(--max); margin:0 auto; padding:0 20px; }
   main{ padding:34px 0 90px; }
-  .card{ background:#fff; border:1px solid var(--fog-dim); border-radius:20px; padding:26px 24px; box-shadow:0 24px 50px -34px rgba(36,29,46,.3); }
+  .card{ background:#fff; border:1px solid var(--fog-dim); border-radius:20px; padding:26px 24px; box-shadow:0 24px 50px -34px rgba(11,74,78,.3); }
   .head h1{ font-size:20px; line-height:1.5; margin-bottom:4px; }
   .head p{ font-size:13.5px; color:var(--text-muted-light); }
   .paid{ display:flex; gap:10px; align-items:flex-start; background:#EEF6F0; border:1px solid #CFE3D5; color:#1F4F33; border-radius:14px; padding:12px 14px; margin:16px 0 6px; font-size:13.5px; line-height:1.8; }
@@ -24,7 +24,7 @@
   .ok-banner{ background:#EEF6F0; border:1px solid #CFE3D5; color:#1F4F33; border-radius:14px; padding:12px 14px; margin:16px 0 0; font-size:13.5px; font-weight:600; }
   .list{ display:grid; gap:10px; margin:18px 0 4px; }
   .srow{ display:flex; align-items:center; gap:14px; border:1.5px solid var(--fog-dim); border-radius:16px; padding:13px 15px; background:#fff; }
-  .srow.is-open{ border-color:var(--clarity); background:#FFFCF6; }
+  .srow.is-open{ border-color:var(--clarity); background:#FFFAF7; }
   .sno{ flex:none; width:38px; height:38px; border-radius:50%; background:var(--ink); color:var(--clarity-soft); display:grid; place-items:center; font-family:'IBM Plex Sans',sans-serif; font-weight:700; font-size:15px; }
   .srow.done .sno{ background:var(--fog-dim); color:var(--text-muted-light); }
   .sinfo{ flex:1; min-width:0; }
@@ -33,7 +33,7 @@
   .sinfo small.pending{ color:#8A5A12; font-weight:600; }
   .num{ font-family:'IBM Plex Sans',sans-serif; font-variant-numeric:tabular-nums; }
   .pill{ flex:none; border:none; border-radius:100px; padding:9px 18px; font-family:inherit; font-weight:700; font-size:13px; cursor:pointer; background:var(--clarity); color:var(--ink); }
-  .pill.ghost{ background:transparent; border:1.5px solid var(--clarity); color:#7D5F27; }
+  .pill.ghost{ background:transparent; border:1.5px solid var(--clarity); color:#0F7C75; }
   .badge{ flex:none; font-size:12px; font-weight:700; padding:4px 12px; border-radius:100px; background:var(--fog); color:var(--text-muted-light); }
   .badge.ok{ background:#E7F2EA; color:var(--ok); }
   .picker{ margin-top:16px; border-top:1px dashed var(--fog-dim); padding-top:18px; }
@@ -58,7 +58,7 @@
   .chosen{ margin-top:14px; font-size:14px; padding:10px 14px; border-radius:12px; background:var(--fog); }
   .err{ color:var(--alert); font-size:13.5px; margin-top:10px; min-height:20px; }
   .empty{ background:var(--fog); border-radius:14px; padding:16px; font-size:13.5px; color:var(--text-muted-light); }
-  .empty a{ color:#7D5F27; font-weight:700; text-decoration:underline; }
+  .empty a{ color:#0F7C75; font-weight:700; text-decoration:underline; }
   .foot{ font-size:12.5px; color:var(--text-muted-light); margin-top:18px; line-height:1.8; }
   .big{ font-size:44px; margin-bottom:6px; text-align:center; }
   .center{ text-align:center; }
@@ -87,7 +87,7 @@ const HOUR = 3600e3;
 const S = { info: null, tz: 'Asia/Amman', pick: null, day: null, slot: null, busy: false, flash: '' };
 
 const msg = (icon, title, text) => {
-  box.innerHTML = `<div class="big">${icon}</div><h1 class="kufi center" style="font-size:20px;margin-bottom:8px;">${esc(title)}</h1><p class="center" style="color:var(--text-muted-light);">${text}</p><p class="center" style="margin-top:20px;"><a href="${EN ? '/en/' : '/'}" style="color:var(--clarity);font-weight:700;text-decoration:underline;">${t('العودة للرئيسية', 'Back to home')}</a></p>`;
+  box.innerHTML = `<div class="big">${icon}</div><h1 class="kufi center" style="font-size:20px;margin-bottom:8px;">${esc(title)}</h1><p class="center" style="color:var(--text-muted-light);">${text}</p><p class="center" style="margin-top:20px;"><a href="${EN ? '/en/' : '/'}" style="color:#0F7C75;font-weight:700;text-decoration:underline;">${t('العودة للرئيسية', 'Back to home')}</a></p>`;
 };
 
 const fmtDT = (iso) => BWTZ.fmtDateTime(iso, S.tz, LOC);

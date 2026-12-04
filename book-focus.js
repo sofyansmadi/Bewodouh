@@ -29,7 +29,7 @@
   .pk-cards{ display:grid; gap:10px; }
   .pk-card{ text-align:start; border:1.5px solid var(--fog-dim); background:var(--fog); border-radius:14px; padding:13px 15px; cursor:pointer; font-family:inherit; display:grid; gap:4px; transition:.15s; color:var(--text-on-light); }
   .pk-card:hover{ border-color:var(--clarity); background:#fff; }
-  .pk-card[aria-pressed="true"]{ border-color:var(--clarity); background:#FBF6EC; box-shadow:0 0 0 3px rgba(201,161,95,.25); }
+  .pk-card[aria-pressed="true"]{ border-color:var(--clarity); background:#FFF3EC; box-shadow:0 0 0 3px rgba(255,184,154,.25); }
   .pk-card .nm{ font-family:'Noto Kufi Arabic',sans-serif; font-weight:700; font-size:15px; color:var(--ink); display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
   .pk-card .rec{ background:var(--clarity); color:var(--ink); font-size:11px; padding:2px 9px; border-radius:100px; }
   .pk-card .ds{ font-size:12.5px; color:var(--text-muted-light); line-height:1.7; }

@@ -26,12 +26,12 @@
     opts = opts || {};
     const en = opts.lang === 'en', T = texts(en), sb = (typeof supabaseClient !== 'undefined') ? supabaseClient : null;
     const el = (tag, css, txt) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (txt) e.textContent = txt; return e; };
-    const inputCss = 'width:100%;border:1.5px solid #E6DFDA;border-radius:12px;padding:11px 14px;font-family:inherit;font-size:15px;background:#F3EEEA;color:#2A2130;margin-top:6px;';
-    const btnCss = 'background:#241D2E;color:#F3EEEA;font-weight:700;font-size:14.5px;padding:12px 24px;border:none;border-radius:100px;cursor:pointer;font-family:inherit;width:100%;margin-top:14px;';
-    const linkBtnCss = 'background:none;border:none;color:#7D5F27;text-decoration:underline;font-weight:600;cursor:pointer;font-family:inherit;font-size:13px;margin-top:12px;';
+    const inputCss = 'width:100%;border:1.5px solid #F0E7D4;border-radius:12px;padding:11px 14px;font-family:inherit;font-size:15px;background:#FFF8EC;color:#0A393D;margin-top:6px;';
+    const btnCss = 'background:#0B4A4E;color:#FFF8EC;font-weight:700;font-size:14.5px;padding:12px 24px;border:none;border-radius:100px;cursor:pointer;font-family:inherit;width:100%;margin-top:14px;';
+    const linkBtnCss = 'background:none;border:none;color:#0F7C75;text-decoration:underline;font-weight:600;cursor:pointer;font-family:inherit;font-size:13px;margin-top:12px;';
 
-    const overlay = el('div', 'position:fixed;inset:0;background:rgba(36,29,46,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;');
-    const card = el('div', 'background:#fff;border-radius:18px;max-width:420px;width:100%;padding:26px 24px;max-height:92vh;overflow:auto;font-family:inherit;color:#2A2130;line-height:1.7;');
+    const overlay = el('div', 'position:fixed;inset:0;background:rgba(11,74,78,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;');
+    const card = el('div', 'background:#fff;border-radius:18px;max-width:420px;width:100%;padding:26px 24px;max-height:92vh;overflow:auto;font-family:inherit;color:#0A393D;line-height:1.7;');
     card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.dir = en ? 'ltr' : 'rtl';
     overlay.appendChild(card);
     const close = () => overlay.remove();
@@ -66,11 +66,11 @@
 
     function stepCode() {
       head();
-      card.appendChild(el('p', 'font-size:13.5px;color:#6B6072;margin:0 0 14px;', T.sentTo));
+      card.appendChild(el('p', 'font-size:13.5px;color:#4A6B6C;margin:0 0 14px;', T.sentTo));
       const c = field(T.code, 'text', { inputMode: 'numeric', maxLength: 6, autocomplete: 'one-time-code' }); c.input.style.direction = 'ltr'; c.input.style.letterSpacing = '6px'; c.input.style.fontSize = '20px'; c.input.style.textAlign = 'center';
       const p1 = field(T.pw, 'password', { autocomplete: 'new-password' }); p1.input.style.direction = 'ltr'; p1.input.style.textAlign = 'left';
       const p2 = field(T.pw2, 'password', { autocomplete: 'new-password' }); p2.input.style.direction = 'ltr'; p2.input.style.textAlign = 'left';
-      const hint = el('div', 'font-size:12px;color:#6B6072;margin:-4px 0 4px;', T.hint);
+      const hint = el('div', 'font-size:12px;color:#4A6B6C;margin:-4px 0 4px;', T.hint);
       const go = el('button', btnCss, T.change); go.type = 'button';
       const again = el('button', linkBtnCss, T.resend); again.type = 'button';
       again.addEventListener('click', async () => {

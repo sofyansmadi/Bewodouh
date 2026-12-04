@@ -9,9 +9,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;700;900&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --ink:#241D2E; --ink-soft:#372C46; --fog:#F3EEEA; --fog-dim:#E6DFDA;
-    --clarity:#C9A15F; --clarity-soft:#E4C98A; --alert:#B5555B; --ok:#2E6B45;
-    --text-on-dark:#EDE7E3; --text-muted-dark:#B7ACC4; --text-on-light:#2A2130; --text-muted-light:#6B6072;
+    --ink:#0B4A4E; --ink-soft:#0F5F63; --fog:#FFF8EC; --fog-dim:#F0E7D4;
+    --clarity:#FFB89A; --clarity-soft:#FFCDB8; --alert:#B5555B; --ok:#2E6B45;
+    --text-on-dark:#F4F7F3; --text-muted-dark:#A9CFC8; --text-on-light:#0A393D; --text-muted-light:#4A6B6C;
   }
   *{box-sizing:border-box;margin:0;padding:0;}
   body{ font-family:'IBM Plex Sans Arabic','Inter',sans-serif; background:var(--fog); color:var(--text-on-light); line-height:1.8; -webkit-font-smoothing:antialiased; }
@@ -31,7 +31,7 @@
   main{ padding:30px 0 90px; }
   .hidden{ display:none !important; }
 
-  .card{ background:#fff; border:1px solid var(--fog-dim); border-radius:16px; padding:24px; box-shadow:0 12px 30px -24px rgba(36,29,46,.25); }
+  .card{ background:#fff; border:1px solid var(--fog-dim); border-radius:16px; padding:24px; box-shadow:0 12px 30px -24px rgba(11,74,78,.25); }
   .login{ max-width:420px; margin:60px auto; }
   .login h1{ font-size:22px; margin-bottom:6px; } .login p{ color:var(--text-muted-light); font-size:14px; margin-bottom:20px; }
   .field{ margin-bottom:16px; }
@@ -63,14 +63,14 @@
   .bar i{ display:block; width:100%; max-width:46px; background:var(--clarity); border-radius:8px 8px 0 0; min-height:3px; }
   .bar em{ font-style:normal; font-weight:700; color:var(--ink); }
 
-  .tbl-wrap{ overflow-x:auto; background:#fff; border-radius:16px; box-shadow:0 12px 30px -20px rgba(36,29,46,.2); }
+  .tbl-wrap{ overflow-x:auto; background:#fff; border-radius:16px; box-shadow:0 12px 30px -20px rgba(11,74,78,.2); }
   table{ width:100%; border-collapse:collapse; min-width:640px; }
   th,td{ padding:13px 14px; text-align:start; font-size:13.5px; border-bottom:1px solid var(--fog-dim); vertical-align:top; }
   th{ background:var(--ink); color:var(--fog); font-family:'Noto Kufi Arabic',sans-serif; font-size:12.5px; }
   tr:last-child td{ border-bottom:none; }
   .muted{ color:var(--text-muted-light); font-size:12.5px; }
-  .badge{ display:inline-block; font-size:11.5px; font-weight:700; padding:2px 10px; border-radius:100px; background:rgba(201,161,95,.18); color:#7D5F27; }
-  .badge.ok{ background:rgba(60,140,90,.14); color:var(--ok); } .badge.bad{ background:rgba(181,85,93,.14); color:#9C3F47; } .badge.grey{ background:rgba(120,110,130,.14); color:var(--text-muted-light); }
+  .badge{ display:inline-block; font-size:11.5px; font-weight:700; padding:2px 10px; border-radius:100px; background:rgba(255,184,154,.18); color:#0F7C75; }
+  .badge.ok{ background:rgba(60,140,90,.14); color:var(--ok); } .badge.bad{ background:rgba(181,85,93,.14); color:#9C3F47; } .badge.grey{ background:rgba(92,123,122,.14); color:var(--text-muted-light); }
   .empty{ text-align:center; color:var(--text-muted-light); padding:34px 10px; background:#fff; border-radius:16px; border:1px dashed var(--fog-dim); }
   .grid2{ display:grid; grid-template-columns:1fr 1fr; gap:16px; } @media (max-width:640px){ .grid2{ grid-template-columns:1fr; } }
   .row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
@@ -78,29 +78,29 @@
   .days input{ width:auto; }
   .daygrp{ margin-bottom:16px; } .daygrp h4{ font-family:'Noto Kufi Arabic',sans-serif; font-size:14px; margin-bottom:8px; }
   .slot{ display:inline-flex; align-items:center; gap:8px; background:#fff; border:1.5px solid var(--fog-dim); border-radius:100px; padding-block:6px; padding-inline:14px 8px; margin-inline-end:8px; margin-bottom:8px; font-size:13px; }
-  .slot.booked{ background:rgba(201,161,95,.15); border-color:var(--clarity); padding-inline:14px; }
+  .slot.booked{ background:rgba(255,184,154,.15); border-color:var(--clarity); padding-inline:14px; }
   .slot button{ background:none; border:none; color:var(--alert); font-size:15px; cursor:pointer; line-height:1; }
   .note{ background:var(--fog); border-radius:12px; padding:12px 14px; margin-bottom:10px; font-size:13.5px; white-space:pre-wrap; }
   .note .meta{ display:flex; justify-content:space-between; gap:8px; font-size:12px; color:var(--text-muted-light); margin-bottom:6px; }
-  .privacy{ background:rgba(201,161,95,.12); border:1px solid rgba(201,161,95,.4); border-radius:12px; padding:10px 14px; font-size:13px; margin-bottom:18px; }
+  .privacy{ background:rgba(255,184,154,.12); border:1px solid rgba(255,184,154,.4); border-radius:12px; padding:10px 14px; font-size:13px; margin-bottom:18px; }
   .avatar{ width:96px; height:96px; border-radius:50%; object-fit:cover; background:var(--fog-dim); border:1px solid var(--fog-dim); }
-  a.lnk{ color:#7D5F27; text-decoration:underline; font-weight:600; }
+  a.lnk{ color:#0F7C75; text-decoration:underline; font-weight:600; }
   .section-gap{ margin-top:22px; }
   .cbox{ background:#fff; border:1px solid var(--fog-dim); border-radius:18px; display:flex; flex-direction:column; height:min(74vh, 660px); min-height:420px; overflow:hidden; }
   .chead{ display:flex; align-items:center; gap:12px; padding:12px 16px; border-bottom:1px solid var(--fog-dim); }
   .cbar{ background:var(--fog); font-size:12.5px; padding:7px 16px; color:var(--text-muted-light); display:flex; gap:14px; flex-wrap:wrap; border-bottom:1px solid var(--fog-dim); }
-  .cmsgs{ flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:10px; background:#FBF9F7; }
+  .cmsgs{ flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:10px; background:#FFFDF8; }
   .cm{ max-width:82%; padding:10px 14px; border-radius:16px; font-size:14.5px; line-height:1.7; white-space:pre-wrap; word-break:break-word; }
   .cm.me{ align-self:flex-start; background:var(--ink); color:var(--fog); }
   .cm.them{ align-self:flex-end; background:#fff; border:1px solid var(--fog-dim); }
   .cm.sys{ align-self:center; max-width:92%; text-align:center; background:transparent; font-size:12.5px; color:var(--text-muted-light); padding:2px 8px; }
   .cm time{ display:block; font-size:10.5px; opacity:.6; margin-top:2px; }
-  .cban{ padding:10px 16px; font-size:13.5px; border-top:1px solid var(--fog-dim); display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; background:#EEEAF6; color:var(--plum); }
-  .cban.warn{ background:#FDF8EE; color:#7D5F27; }
+  .cban{ padding:10px 16px; font-size:13.5px; border-top:1px solid var(--fog-dim); display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; background:#E6F4F0; color:var(--plum); }
+  .cban.warn{ background:#FFF5F0; color:#0F7C75; }
   .cform{ display:flex; gap:10px; padding:12px; border-top:1px solid var(--fog-dim); align-items:flex-end; }
   .cform textarea{ flex:1; border:1.5px solid var(--fog-dim); border-radius:14px; padding:10px 14px; font-family:inherit; font-size:14.5px; resize:none; max-height:120px; background:var(--fog); min-height:44px; }
   .cform textarea:focus{ outline:none; border-color:var(--clarity); background:#fff; }
-  .reqcard{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; background:#FDF8EE; border:1.5px solid #EBD9B5; border-radius:14px; padding:14px 18px; margin-bottom:10px; }
+  .reqcard{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; background:#FFF5F0; border:1.5px solid #FFD9C9; border-radius:14px; padding:14px 18px; margin-bottom:10px; }
   .srow{ display:flex; gap:8px 10px; flex-wrap:wrap; align-items:center; padding:10px 0; border-top:1px solid var(--fog-dim); }
 </style>
 </head>
@@ -128,7 +128,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/supabase-config.js"></script>
 <script src="/tz-utils.js"></script>
-<script src="/password-reset.js"></script>
+<script src="/password-reset.js?v=2"></script>
 <script>
 /* بوابة الأخصائيين / Specialists' portal. عربي وإنجليزي من نفس الملف: اللغة من وسم html lang.
    كل الصلاحيات مفروضة من قاعدة البيانات (RLS): الأخصائي يرى حجوزاته المدفوعة والملغاة فقط، ويعدّل جدوله وملفه وملاحظاته فقط.
@@ -238,7 +238,7 @@ function renderTzBanner(force){
   const need = !(PROFILE && PROFILE.timezone_confirmed);
   if (!need && !force) { box.innerHTML = ''; return; }
   const det = BWTZ.detect(), cur = (PROFILE && PROFILE.timezone && BWTZ.isValid(PROFILE.timezone)) ? PROFILE.timezone : det;
-  box.innerHTML = `<div class="card" style="margin-top:12px; border-color:#C9A15F;"><b>${t('🌍 أكّد منطقتك الزمنية', '🌍 Confirm your time zone')}</b>
+  box.innerHTML = `<div class="card" style="margin-top:12px; border-color:#FFB89A;"><b>${t('🌍 أكّد منطقتك الزمنية', '🌍 Confirm your time zone')}</b>
     <p class="muted" style="margin:6px 0 10px; line-height:1.8;">${t('المواعيد التي تضيفها تُفسَّر بهذه المنطقة، ويراها المراجعون بتوقيتهم الخاص مع توقيتك بجانبه. اختر المنطقة التي تعمل بحسب ساعتها (مثلاً: الأردن أو مصر).', 'The slots you add are read in this time zone, and clients see them in their own time with yours next to it. Pick the zone whose clock you work by (e.g. Jordan or Egypt).')}</p>
     <div class="row"><select id="tzSel" class="inp" style="max-width:340px;">${BWTZ.optionsHtml(cur, EN, det)}</select><button class="btn" id="tzSave" type="button">${t('تأكيد وحفظ', 'Confirm & save')}</button>${need ? '' : `<button class="btn2" id="tzCancel" type="button">${t('إلغاء', 'Cancel')}</button>`}</div><div class="msg" id="tzMsg"></div></div>`;
   if ($('tzCancel')) $('tzCancel').addEventListener('click', () => { box.innerHTML = ''; });
@@ -309,7 +309,7 @@ function sessionRows(b) {
     return `<div class="srow">${head}${due ? `<span class="badge bad">${t('بانتظار تسجيلك', 'Awaiting your record')}</span>` : ''}
       <input class="inp" type="datetime-local" data-sess-at="${esc(x.id)}" value="${esc(toLocalInput(x.scheduled_at))}" style="padding:7px 10px; font-size:13px; max-width:210px;">
       <button class="btn2" type="button" data-sess-time="${esc(x.id)}">${t('حفظ الموعد', 'Save time')}</button>
-      ${ROOMS_ON && x.scheduled_at ? `<button class="btn2" type="button" data-sess-join="${esc(x.id)}" style="background:#241D2E; color:#F3EEEA;">${t('ادخل الغرفة 🎥', 'Enter room 🎥')}</button>` : ''}
+      ${ROOMS_ON && x.scheduled_at ? `<button class="btn2" type="button" data-sess-join="${esc(x.id)}" style="background:#0B4A4E; color:#FFF8EC;">${t('ادخل الغرفة 🎥', 'Enter room 🎥')}</button>` : ''}
       <button class="btn" type="button" data-sess-done="${esc(x.id)}" style="padding:8px 16px; font-size:13.5px;">${t('تمّت الجلسة ✓', 'Session held ✓')}</button>
       <button class="btn2 danger" type="button" data-sess-ns="${esc(x.id)}">${t('لم يحضر المراجع', 'Client no-show')}</button></div>`;
   }).join('');
@@ -341,7 +341,7 @@ const winWait = (s) => isWinS(s) && s.state === 'active' && !s.answered_at && s.
 const leftTxt = (iso) => { const m = Math.max(0, Math.floor((new Date(iso) - Date.now()) / 60000)); const h = Math.floor(m / 60); return h ? t(`${h} س ${m % 60} د`, `${h}h ${m % 60}m`) : t(`${m} د`, `${m}m`); };
 const sBadgeS = (s) => { if (!s) return sBadge('ended'); if (!isWinS(s)) return sBadge(s.state);
   if (s.state === 'ended') return `<span class="badge grey">${t('نافذة · انتهت', 'Window · ended')}</span>`;
-  if (winWait(s)) return `<span class="badge" style="background:#C9A15F; color:#241D2E;">${t('رسالة بانتظار ردّك', 'Message awaiting your reply')}</span>`;
+  if (winWait(s)) return `<span class="badge" style="background:#FFB89A; color:#0B4A4E;">${t('رسالة بانتظار ردّك', 'Message awaiting your reply')}</span>`;
   if (s.answered_at) return `<span class="badge ok">${t('نافذة · تم الرد', 'Window · replied')}</span>`;
   return `<span class="badge">${t('نافذة · لا رسائل بعد', 'Window · no message yet')}</span>`; };
 
@@ -571,9 +571,9 @@ async function loadMyRatings(){
   if (!n) { box.innerHTML = `<div class="card" style="margin-top:18px;"><h3 style="font-size:15px; margin-bottom:6px;">${t('تقييمات المراجعين', 'Client ratings')}</h3><p class="muted">${t('بعد تسجيلك للجلسات يصل المراجع رابط تقييم، وستظهر النتائج هنا.', 'After you record sessions, the client receives a rating link and the results appear here.')}</p></div>`; return; }
   const max = Math.max(1, ...[1, 2, 3, 4, 5].map(k => (data.dist || {})[k] || 0));
   box.innerHTML = `<div class="card" style="margin-top:18px;"><h3 style="font-size:15px; margin-bottom:10px;">${t('تقييمات المراجعين', 'Client ratings')}</h3>
-    <div class="row" style="gap:22px; align-items:center; flex-wrap:wrap;"><div style="text-align:center;"><div style="font-size:34px; font-weight:900; font-family:'Noto Kufi Arabic',sans-serif;">${Number(data.avg).toFixed(1)}</div><div style="color:#C9A15F;">${st(Math.round(data.avg))}</div><div class="muted">${n} ${t('تقييم', 'ratings')}</div></div>
-    <div style="flex:1; min-width:200px;">${[5, 4, 3, 2, 1].map(k => `<div style="display:flex; align-items:center; gap:8px; font-size:12.5px; margin:3px 0;"><span style="width:14px;">${k}</span><span style="flex:1; background:var(--fog); border-radius:100px; height:9px; overflow:hidden;"><i style="display:block; height:100%; width:${Math.round(((data.dist || {})[k] || 0) / max * 100)}%; background:#C9A15F;"></i></span><span style="width:24px; text-align:end;">${(data.dist || {})[k] || 0}</span></div>`).join('')}</div></div>
-    ${(data.reviews || []).length ? `<h4 style="font-size:14px; margin:16px 0 6px;">${t('تعليقات معتمدة', 'Approved comments')}</h4>` + data.reviews.map(r => `<div style="border-top:1px solid var(--fog-dim); padding:9px 0;"><span style="color:#C9A15F;">${st(r.rating)}</span> <b style="font-size:13px;">${esc(r.first_name || '')}</b><div style="font-size:14px; white-space:pre-line;">${esc(r.comment)}</div></div>`).join('') : ''}
+    <div class="row" style="gap:22px; align-items:center; flex-wrap:wrap;"><div style="text-align:center;"><div style="font-size:34px; font-weight:900; font-family:'Noto Kufi Arabic',sans-serif;">${Number(data.avg).toFixed(1)}</div><div style="color:#E8835F;">${st(Math.round(data.avg))}</div><div class="muted">${n} ${t('تقييم', 'ratings')}</div></div>
+    <div style="flex:1; min-width:200px;">${[5, 4, 3, 2, 1].map(k => `<div style="display:flex; align-items:center; gap:8px; font-size:12.5px; margin:3px 0;"><span style="width:14px;">${k}</span><span style="flex:1; background:var(--fog); border-radius:100px; height:9px; overflow:hidden;"><i style="display:block; height:100%; width:${Math.round(((data.dist || {})[k] || 0) / max * 100)}%; background:#FFB89A;"></i></span><span style="width:24px; text-align:end;">${(data.dist || {})[k] || 0}</span></div>`).join('')}</div></div>
+    ${(data.reviews || []).length ? `<h4 style="font-size:14px; margin:16px 0 6px;">${t('تعليقات معتمدة', 'Approved comments')}</h4>` + data.reviews.map(r => `<div style="border-top:1px solid var(--fog-dim); padding:9px 0;"><span style="color:#E8835F;">${st(r.rating)}</span> <b style="font-size:13px;">${esc(r.first_name || '')}</b><div style="font-size:14px; white-space:pre-line;">${esc(r.comment)}</div></div>`).join('') : ''}
     <p class="muted" style="margin-top:10px;">${t('ما يظهر هنا هو النجوم والتعليقات المعتمدة فقط. الملاحظات الخاصة للمراجعين تبقى عند الإدارة.', 'Only the stars and approved comments are shown here. Clients\' private notes stay with the team.')}</p></div>`;
 }
 function renderOverview(){
@@ -807,7 +807,7 @@ async function openClient(email){
 let pfPhoto = '', pfOriginal = '', pfUploaded = [];
 const PH_SELF = 'self/';
 const photoPath = (url) => { const m = '/storage/v1/object/public/specialist-photos/'; const i = (url || '').indexOf(m); return i === -1 ? null : decodeURIComponent(url.slice(i + m.length).split('?')[0]); };
-const PLACEHOLDER = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' fill='%23E6DFDA'/><circle cx='60' cy='46' r='20' fill='%23B8AEC0'/><path d='M20 120c0-26 18-42 40-42s40 16 40 42z' fill='%23B8AEC0'/></svg>";
+const PLACEHOLDER = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' fill='%23F0E7D4'/><circle cx='60' cy='46' r='20' fill='%23A8C4C0'/><path d='M20 120c0-26 18-42 40-42s40 16 40 42z' fill='%23A8C4C0'/></svg>";
 function renderProfile(){
   const p = PROFILE || {};
   pfPhoto = p.photo_url || ''; pfOriginal = pfPhoto; pfUploaded = [];

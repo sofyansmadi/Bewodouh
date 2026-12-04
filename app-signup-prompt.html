@@ -8,30 +8,30 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@700;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --ink:#241D2E; --ink-soft:#372C46;
-    --fog:#F3EEEA; --fog-dim:#E6DFDA;
-    --clarity:#C9A15F; --clarity-soft:#E4C98A;
-    --text-muted-light:#6B6072; --text-on-light:#2A2130;
-    --text-muted-dark:#B7ACC4;
+    --ink:#0B4A4E; --ink-soft:#0F5F63;
+    --fog:#FFF8EC; --fog-dim:#F0E7D4;
+    --clarity:#FFB89A; --clarity-soft:#FFCDB8;
+    --text-muted-light:#4A6B6C; --text-on-light:#0A393D;
+    --text-muted-dark:#A9CFC8;
   }
   *{box-sizing:border-box;margin:0;padding:0;}
   html, body{ height:100%; }
   body{
-    background:radial-gradient(140% 100% at 50% 0%, var(--ink-soft) 0%, var(--ink) 65%, #1A1522 100%);
+    background:radial-gradient(140% 100% at 50% 0%, var(--ink-soft) 0%, var(--ink) 65%, #06333A 100%);
     font-family:'IBM Plex Sans Arabic', sans-serif; color:var(--text-muted-dark);
     display:flex; flex-direction:column; min-height:100vh; padding:0 26px;
   }
   main{ flex:1; display:flex; flex-direction:column; justify-content:center; text-align:center; animation:fadeIn .5s ease; }
   @keyframes fadeIn{ from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
 
-  .icon-badge{ width:72px; height:72px; border-radius:50%; background:rgba(201,161,95,.15); display:flex; align-items:center; justify-content:center; margin:0 auto 26px; }
+  .icon-badge{ width:72px; height:72px; border-radius:50%; background:rgba(255,184,154,.15); display:flex; align-items:center; justify-content:center; margin:0 auto 26px; }
   .icon-badge svg{ width:32px; height:32px; color:var(--clarity-soft); }
 
-  h1{ font-family:'Noto Kufi Arabic',sans-serif; font-size:24px; font-weight:900; color:#F3EEEA; max-width:16ch; margin:0 auto 14px; line-height:1.5; }
+  h1{ font-family:'Noto Kufi Arabic',sans-serif; font-size:24px; font-weight:900; color:#FFF8EC; max-width:16ch; margin:0 auto 14px; line-height:1.5; }
   p{ font-size:14.5px; max-width:34ch; margin:0 auto; line-height:1.9; }
 
   .benefits{ display:flex; flex-direction:column; gap:14px; margin:34px auto 0; text-align:right; max-width:300px; }
-  .benefit{ display:flex; align-items:center; gap:12px; font-size:13.5px; color:#EDE7E3; }
+  .benefit{ display:flex; align-items:center; gap:12px; font-size:13.5px; color:#F4F7F3; }
   .benefit svg{ width:16px; height:16px; color:var(--clarity); flex-shrink:0; }
 
   .btn-primary{

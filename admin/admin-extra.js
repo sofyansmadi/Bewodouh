@@ -45,12 +45,12 @@
   .kx-chip.on{ background:var(--ink); color:var(--fog); border-color:var(--ink); }
   .kx-chip.on .n{ background:rgba(255,255,255,.18); }
   .kx-st{ display:inline-block; font-size:11.5px; font-weight:700; padding:3px 11px; border-radius:100px; white-space:nowrap; background:var(--bg,#eee); color:var(--c,#555); }
-  .kx-warn{ background:#FDF3E8; border:1px solid #EBD3B5; border-radius:12px; padding:10px 14px; font-size:13px; margin-bottom:14px; color:#7D5F27; }
+  .kx-warn{ background:#FFF1EA; border:1px solid #FFD9C9; border-radius:12px; padding:10px 14px; font-size:13px; margin-bottom:14px; color:#0F7C75; }
   .kx-tl{ list-style:none; padding:0; margin:0; border-inline-start:2px solid var(--fog-dim); }
   .kx-tl li{ position:relative; padding:0 16px 14px 0; margin-inline-start:10px; font-size:13.5px; }
   .kx-tl li::before{ content:''; position:absolute; inset-inline-start:-17px; top:5px; width:10px; height:10px; border-radius:50%; background:var(--clarity); }
   .kx-tl time{ display:block; font-size:11.5px; color:var(--text-muted-light); }
-  .kx-modal{ position:fixed; inset:0; background:rgba(36,29,46,.6); z-index:1100; display:flex; align-items:flex-start; justify-content:center; padding:24px 14px; overflow-y:auto; }
+  .kx-modal{ position:fixed; inset:0; background:rgba(11,74,78,.6); z-index:1100; display:flex; align-items:flex-start; justify-content:center; padding:24px 14px; overflow-y:auto; }
   .kx-modal-box{ background:#fff; border-radius:18px; width:100%; max-width:640px; margin:auto; padding:22px 26px; box-shadow:0 30px 80px -30px rgba(0,0,0,.5); }
   .kx-modal-box .hd{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
   .kx-modal-box .hd h3{ font-size:17px; margin:0; }
@@ -114,13 +114,13 @@
   // حالة الجلسة المشتقة (من الدفع والموعد والنتيجة)
   const ST = {
     unpaid: { l: 'بانتظار الدفع', c: '#9C3F47', bg: '#F6E5E7' },
-    upcoming: { l: 'مدفوع — بانتظار الموعد', c: '#7D5F27', bg: '#FBF1DC' },
-    soon: { l: 'قريباً (خلال ٢٤ ساعة)', c: '#fff', bg: '#C9A15F' },
+    upcoming: { l: 'مدفوع — بانتظار الموعد', c: '#0F7C75', bg: '#FFEDE5' },
+    soon: { l: 'قريباً (خلال ٢٤ ساعة)', c: '#08393F', bg: '#FFB89A' },
     norecord: { l: 'انتهى الموعد — لم تُسجَّل النتيجة', c: '#fff', bg: '#C0562E' },
-    progress: { l: 'جارية (جلسات مسجّلة وأخرى بانتظار)', c: '#fff', bg: '#5B4A86' },
+    progress: { l: 'جارية (جلسات مسجّلة وأخرى بانتظار)', c: '#fff', bg: '#147A74' },
     completed: { l: 'تمت', c: '#2E6B45', bg: '#DCEFE3' },
-    noshow: { l: 'لم يحضر المراجع', c: '#5B4A86', bg: '#E8E2F4' },
-    cancelled: { l: 'ملغاة', c: '#6B6072', bg: '#ECE8EE' },
+    noshow: { l: 'لم يحضر المراجع', c: '#147A74', bg: '#DDF1EB' },
+    cancelled: { l: 'ملغاة', c: '#4A6B6C', bg: '#E8F0EE' },
   };
   const isActiveB = (b) => b.paid && b.status !== 'ملغى';
   const overdueS = (x, hours) => x.status === 'scheduled' && x.scheduled_at && Date.now() - new Date(x.scheduled_at).getTime() > (hours || 0) * 3600e3;
@@ -262,15 +262,15 @@
   /* =====================================================================
      1) لوحة التحليلات
      ===================================================================== */
-  function svgBars(series, { color = '#C9A15F', h = 150, fmt = (v) => num(v) } = {}) {
+  function svgBars(series, { color = '#FFB89A', h = 150, fmt = (v) => num(v) } = {}) {
     const W = 640, pad = 22, n = series.length || 1, bw = (W - pad * 2) / n, max = Math.max(1, ...series.map(s => s.v));
     const bars = series.map((s, i) => {
       const bh = Math.round((s.v / max) * (h - 30)), x = pad + i * bw;
       return `<rect x="${(x + bw * 0.14).toFixed(1)}" y="${h - 18 - bh}" width="${(bw * 0.72).toFixed(1)}" height="${Math.max(bh, s.v ? 2 : 0)}" rx="2" fill="${color}"><title>${esc(s.l)}: ${esc(fmt(s.v))}</title></rect>`;
     }).join('');
     const step = Math.max(1, Math.ceil(n / 8));
-    const labels = series.map((s, i) => (i % step === 0 || i === n - 1) ? `<text x="${(pad + i * bw + bw / 2).toFixed(1)}" y="${h - 3}" font-size="10" text-anchor="middle" fill="#8b8197">${esc(s.sl || s.l)}</text>` : '').join('');
-    return `<svg viewBox="0 0 ${W} ${h}" role="img"><line x1="${pad}" x2="${W - pad}" y1="${h - 18}" y2="${h - 18}" stroke="#E6DFDA"/><text x="${pad}" y="12" font-size="10" fill="#8b8197">${esc(fmt(max))}</text>${bars}${labels}</svg>`;
+    const labels = series.map((s, i) => (i % step === 0 || i === n - 1) ? `<text x="${(pad + i * bw + bw / 2).toFixed(1)}" y="${h - 3}" font-size="10" text-anchor="middle" fill="#5F7F7E">${esc(s.sl || s.l)}</text>` : '').join('');
+    return `<svg viewBox="0 0 ${W} ${h}" role="img"><line x1="${pad}" x2="${W - pad}" y1="${h - 18}" y2="${h - 18}" stroke="#F0E7D4"/><text x="${pad}" y="12" font-size="10" fill="#5F7F7E">${esc(fmt(max))}</text>${bars}${labels}</svg>`;
   }
   const hbars = (rows, fmt, color) => {
     fmt = fmt || ((v) => num(v));
@@ -332,14 +332,14 @@
         ${kpi(num(cancelledPaid), 'ملغاة بعد الدفع')}${kpi(num(sigTotal), 'مسجَّلون جدد')}${kpi(usd(discountCost), 'تكلفة الخصومات', num(promos.reduce((s, p) => s + p.v, 0)) + ' حجز بخصم')}
       </div>
       <div class="kx-grid2">
-        <div class="kx-card"><h3>أين يذهب كل $100 يدفعها العملاء؟</h3>${revenue > 0 ? hbars([{ l: 'أتعاب الأخصائيين', v: feeSum / revenue * 100 }, { l: 'عمولات الدفع (Stripe)', v: pm.payFees / revenue * 100 }, { l: 'ربح المنصة', v: Math.max(0, pm.net / revenue * 100) }], usd, '#5B4A86') : '<p style="color:var(--text-muted-light); font-size:13px;">لا إيرادات بهذه الفترة.</p>'}
+        <div class="kx-card"><h3>أين يذهب كل $100 يدفعها العملاء؟</h3>${revenue > 0 ? hbars([{ l: 'أتعاب الأخصائيين', v: feeSum / revenue * 100 }, { l: 'عمولات الدفع (Stripe)', v: pm.payFees / revenue * 100 }, { l: 'ربح المنصة', v: Math.max(0, pm.net / revenue * 100) }], usd, '#147A74') : '<p style="color:var(--text-muted-light); font-size:13px;">لا إيرادات بهذه الفترة.</p>'}
           <p class="section-sub" style="margin-top:10px;">قبل المصاريف التشغيلية (إعلانات، اشتراكات، رواتب، ضرائب).</p></div>
         <div class="kx-card"><h3>افتراضات عمولة الدفع</h3>
           <p style="font-size:12.5px; color:var(--text-muted-light); margin-bottom:10px;">عمولة Stripe الفعلية تختلف حسب نوع البطاقة وبلدها وتحويل العملة (من حوالي 1.5% للبطاقات البريطانية إلى أكثر من 5% للبطاقات الدولية مع التحويل)، فنستخدم نسبة تقديرية. قارنها مع Stripe ← Balance ← Transactions (عمود Fee) وعدّلها.</p>
           <div class="kx-two"><div class="field"><label for="feePct">النسبة % من كل دفعة</label><input type="number" id="feePct" min="0" max="20" step="0.05" value="${feeSt.pct}"></div>
           <div class="field"><label for="feeFixed">رسم ثابت لكل دفعة ($)</label><input type="number" id="feeFixed" min="0" max="5" step="0.01" value="${feeSt.fixed}"></div></div>
           ${canAccess('super') ? '<button type="button" class="btn-secondary" id="feeSave" style="padding:8px 16px;">حفظ الافتراضات</button> <span id="feeMsg" style="font-size:12.5px;"></span>' : '<p style="font-size:12px; color:var(--text-muted-light);">التعديل للمشرف العام فقط.</p>'}
-          ${feeSt.saved ? '' : '<p style="font-size:12px; color:#7D5F27; margin-top:6px;">القيم الافتراضية الحالية لم تُحفظ بعد.</p>'}</div>
+          ${feeSt.saved ? '' : '<p style="font-size:12px; color:#0F7C75; margin-top:6px;">القيم الافتراضية الحالية لم تُحفظ بعد.</p>'}</div>
       </div>
       <div class="kx-card" style="margin-bottom:16px;"><h3>عمولات Stripe الفعلية (من ملف Balance)</h3>
         <p style="font-size:12.5px; color:var(--text-muted-light); margin-bottom:8px;">${act.charges ? `مستورد ${num(act.charges)} دفعة${act.last ? ' — آخر استيراد ' + fmtD(act.last) : ''}. الدفعات المربوطة بحجوزاتها تُحسب بعمولتها الفعلية، والباقي بالتقدير.` : 'لم يُستورد ملف بعد، فالأرقام أعلاه تقديرية.'}</p>
@@ -351,15 +351,15 @@
         <div class="kx-card"><h3>الإيرادات اليومية (دولار)</h3>${svgBars(days.map(d => ({ l: d.toLocaleDateString(AR, { dateStyle: 'medium' }), sl: dayLbl(d), v: byDayRev[dayKey(d)] || 0 })), { color: '#2E6B45', fmt: usd })}</div>
       </div>
       <div class="kx-grid2">
-        <div class="kx-card"><h3>التسجيلات الجديدة يومياً</h3>${svgBars(signups.map(s => ({ l: fmtD(s.day), sl: new Date(s.day).toLocaleDateString(AR, { day: 'numeric', month: 'numeric' }), v: s.signups })), { color: '#5B4A86' })}</div>
-        <div class="kx-card"><h3>قمع الحجز</h3>${hbars([{ l: 'طلبات الحجز', v: inRange.length }, { l: 'مدفوعة', v: paid.length }, { l: 'جلسات مسجَّلة', v: heldSessions.length }, { l: 'جلسات تمت', v: completed }], null, '#C9A15F')}</div>
+        <div class="kx-card"><h3>التسجيلات الجديدة يومياً</h3>${svgBars(signups.map(s => ({ l: fmtD(s.day), sl: new Date(s.day).toLocaleDateString(AR, { day: 'numeric', month: 'numeric' }), v: s.signups })), { color: '#147A74' })}</div>
+        <div class="kx-card"><h3>قمع الحجز</h3>${hbars([{ l: 'طلبات الحجز', v: inRange.length }, { l: 'مدفوعة', v: paid.length }, { l: 'جلسات مسجَّلة', v: heldSessions.length }, { l: 'جلسات تمت', v: completed }], null, '#FFB89A')}</div>
       </div>
       <div class="kx-grid2">
         <div class="kx-card"><h3>الإيراد حسب الباقة</h3>${hbars(byPkg, usd)}</div>
         <div class="kx-card"><h3>الإيراد حسب الأخصائي (الأعلى ٨)</h3>${hbars(bySpecRev, usd, '#2E6B45')}</div>
       </div>
       <div class="kx-grid2">
-        <div class="kx-card"><h3>الجلسات المسجَّلة حسب الأخصائي</h3>${hbars(bySpecN, null, '#5B4A86')}</div>
+        <div class="kx-card"><h3>الجلسات المسجَّلة حسب الأخصائي</h3>${hbars(bySpecN, null, '#147A74')}</div>
         <div class="kx-card"><h3>طريقة الدفع</h3>${hbars(methods)}<h3 style="margin-top:18px;">أكواد وعروض الخصم</h3>${hbars(promos)}</div>
       </div>
       <div class="kx-grid2">
@@ -465,7 +465,7 @@
       mm.el.querySelector('#smBox').innerHTML = `<div class="hd"><h3>جلسات: ${esc(b.full_name)}</h3><button type="button" class="kx-x" aria-label="إغلاق">&times;</button></div>
         <p style="font-size:13.5px; line-height:1.9; margin-bottom:10px;">${esc(b.package_name)} · الأخصائي: <b>${esc(sp ? sp.full_name : (b.specialist_name || 'غير معيّن'))}</b><br><span style="color:var(--text-muted-light);">الجلسة المسجّلة (تمت أو لم يحضر) تُحتسب أتعابها للأخصائي. غير المسجّلة لا تُحتسب. لا استرجاع للعميل.</span></p>
         ${ls.map(x => `<div style="border-top:1px solid var(--fog-dim); padding:12px 0; display:flex; gap:8px 10px; flex-wrap:wrap; align-items:center;"><b>الجلسة ${x.seq} من ${ls.length}</b>
-          ${x.status === 'scheduled' ? (overdueS(x, 0) ? '<span class="kx-st" style="--c:#fff; --bg:#C0562E;">بانتظار التسجيل</span>' : '<span class="kx-st" style="--c:#7D5F27; --bg:#FBF1DC;">مجدولة</span>') : x.status === 'completed' ? '<span class="kx-st" style="--c:#2E6B45; --bg:#DCEFE3;">تمت</span>' : '<span class="kx-st" style="--c:#5B4A86; --bg:#E8E2F4;">لم يحضر المراجع</span>'}
+          ${x.status === 'scheduled' ? (overdueS(x, 0) ? '<span class="kx-st" style="--c:#fff; --bg:#C0562E;">بانتظار التسجيل</span>' : '<span class="kx-st" style="--c:#0F7C75; --bg:#FFEDE5;">مجدولة</span>') : x.status === 'completed' ? '<span class="kx-st" style="--c:#2E6B45; --bg:#DCEFE3;">تمت</span>' : '<span class="kx-st" style="--c:#147A74; --bg:#DDF1EB;">لم يحضر المراجع</span>'}
           <input type="datetime-local" data-at="${esc(x.id)}" value="${esc(toInput(x.scheduled_at))}" style="border:1.5px solid var(--fog-dim); border-radius:10px; padding:6px 9px; font-family:inherit; font-size:13px;">
           <button type="button" class="btn-secondary" data-act="time:${esc(x.id)}" style="padding:5px 12px; font-size:12px;">حفظ الموعد</button>
           ${roomsOn ? '' : '<!--'}<div style="flex-basis:100%; font-size:12px; color:var(--text-muted-light); display:flex; gap:6px 14px; flex-wrap:wrap; align-items:center;"><span>🎥 دخل العميل: <b>${x.client_joined_at ? fmtDT(x.client_joined_at) : '—'}</b></span><span>دخل الأخصائي: <b>${x.specialist_joined_at ? fmtDT(x.specialist_joined_at) : '—'}</b></span>${x.status !== 'scheduled' && !x.client_joined_at && !x.specialist_joined_at ? '<b style="color:#C0562E;">⚠ سُجّلت بدون دخول أيٍّ منهما لغرفة المنصة</b>' : ''}
@@ -519,7 +519,7 @@
       $('sfBody').innerHTML = list.length ? list.map(b => {
         const sp = core.spec[b.specialist_id], st = sessState(b);
         const ls = SESS[b.id] || [], dn = ls.filter(x => x.status !== 'scheduled').length;
-        const outSel = isActiveB(b) && ls.length ? `<div style="font-weight:700;">${dn} / ${ls.length}</div><div style="display:flex; gap:3px; margin:4px 0 6px;">${ls.map(x => `<i title="${x.seq}" style="width:11px; height:11px; border-radius:50%; background:${x.status === 'completed' ? '#2E6B45' : x.status === 'no_show' ? '#5B4A86' : overdueS(x, 0) ? '#C0562E' : '#DDD7E2'};"></i>`).join('')}</div><button type="button" class="btn-secondary" data-sm="${esc(b.id)}" style="padding:4px 12px; font-size:12px;">إدارة الجلسات</button>` : '—';
+        const outSel = isActiveB(b) && ls.length ? `<div style="font-weight:700;">${dn} / ${ls.length}</div><div style="display:flex; gap:3px; margin:4px 0 6px;">${ls.map(x => `<i title="${x.seq}" style="width:11px; height:11px; border-radius:50%; background:${x.status === 'completed' ? '#2E6B45' : x.status === 'no_show' ? '#147A74' : overdueS(x, 0) ? '#C0562E' : '#D3E5E1'};"></i>`).join('')}</div><button type="button" class="btn-secondary" data-sm="${esc(b.id)}" style="padding:4px 12px; font-size:12px;">إدارة الجلسات</button>` : '—';
         return `<tr><td>${fmtDT(b.preferred_datetime, 'Asia/Amman')}<div style="font-size:11.5px; color:var(--text-muted-light);">بتوقيت عمّان${b.client_tz ? ' · العميل: ' + esc(b.client_tz.split('/').pop().replace(/_/g, ' ')) : ''}</div></td>
           <td>${esc(b.full_name)}<div style="font-size:12px; color:var(--text-muted-light);" dir="ltr">${esc(b.email)}</div></td>
           <td>${esc(b.package_name)}<div style="font-size:12px; color:var(--text-muted-light);">${usd(core.amount(b))}${Number(b.discount_percent) > 0 ? ' · خصم ' + b.discount_percent + '%' : ''}${b.payment_method === 'cliq' ? ' · كليك' : ''}</div></td>
@@ -569,7 +569,7 @@
       <div style="overflow-x:auto;"><table><thead><tr><th>الأخصائي</th><th>جلسات (تمت / غياب)</th><th>أولى × ${FEE_FIRST}$</th><th>لاحقة × ${FEE_NEXT}$</th><th>المستحق</th><th>الحالة</th><th></th></tr></thead>
       <tbody>${rows.length ? rows.map(r => { const sp = core.spec[r.sid] || { full_name: '—' }; const p = payMap[r.sid + '|' + r.month];
         return `<tr><td>${esc(sp.full_name)}${unrec[r.sid] ? `<div style="font-size:11.5px; color:#C0562E;">⚠ ${unrec[r.sid]} جلسة بدون نتيجة (غير محتسبة)</div>` : ''}</td><td>${r.completed + r.noshow} <span style="color:var(--text-muted-light); font-size:12px;">(${r.completed} / ${r.noshow})</span></td><td>${r.first}</td><td>${r.later}</td><td><b>${usd(r.amount)}</b></td>
-          <td>${p ? `<span class="kx-st" style="--c:#2E6B45; --bg:#DCEFE3;">دُفع ${usd(p.amount_usd)}</span><div style="font-size:11.5px; color:var(--text-muted-light);">${fmtD(p.paid_at)}${p.method ? ' · ' + esc(p.method) : ''}${p.reference ? ' · ' + esc(p.reference) : ''}</div>` : `<span class="kx-st" style="--c:${overdue ? '#fff' : '#7D5F27'}; --bg:${overdue ? '#C0562E' : '#FBF1DC'};">${overdue ? 'متأخر' : 'مستحق'}</span>`}</td>
+          <td>${p ? `<span class="kx-st" style="--c:#2E6B45; --bg:#DCEFE3;">دُفع ${usd(p.amount_usd)}</span><div style="font-size:11.5px; color:var(--text-muted-light);">${fmtD(p.paid_at)}${p.method ? ' · ' + esc(p.method) : ''}${p.reference ? ' · ' + esc(p.reference) : ''}</div>` : `<span class="kx-st" style="--c:${overdue ? '#fff' : '#0F7C75'}; --bg:${overdue ? '#C0562E' : '#FFEDE5'};">${overdue ? 'متأخر' : 'مستحق'}</span>`}</td>
           <td>${p ? `<button type="button" class="btn-secondary" data-unpay="${esc(p.id)}" style="padding:5px 12px; font-size:12px;">تراجع</button>` : `<button type="button" class="btn-primary" data-pay="${esc(r.sid)}|${r.month}|${r.amount}|${r.completed + r.noshow}" style="padding:6px 14px; font-size:12.5px; width:auto; margin:0;">تعليم كمدفوع</button>`}</td></tr>`; }).join('') : '<tr><td colspan="7">ما في جلسات محتسبة بهذا الشهر.</td></tr>'}</tbody></table></div>
       <h3 style="font-size:15px; margin:26px 0 10px;">رصيد كل أخصائي (كل الأشهر)</h3>
       <div style="overflow-x:auto;"><table><thead><tr><th>الأخصائي</th><th>جلسات محتسبة</th><th>إجمالي المستحق</th><th>إجمالي المدفوع</th><th>الرصيد</th></tr></thead>
@@ -628,8 +628,8 @@
       <p class="section-sub">شرائح تتقلّب أعلى الصفحة الرئيسية (عربي وإنجليزي): صورة + عنوان + نص + <b>كود خصم</b> يظهر للزائر بزر نسخ + زر. الصورة تُقصّ تلقائياً بنسبة عريضة (٣:١). إن لم تضف شريحة نشطة تظهر الشرائح الافتراضية للموقع.</p>
       <button type="button" class="btn-primary" id="bnNew" style="width:auto; margin:0 0 16px;">+ شريحة جديدة</button>
       <div id="bnList">${slides.length ? slides.map((s, i) => `<div class="kx-slide">
-        <div class="th" style="${s.image_url ? `background-image:url('${esc(s.image_url)}')` : 'background:linear-gradient(120deg,#241D2E,#5B4A86)'}"></div>
-        <div class="tx"><b>${esc(s.title_ar || s.title_en || '(بدون عنوان)')}</b><span>${s.code ? 'الكود: <b dir="ltr">' + esc(s.code) + '</b> · ' : ''}${s.active ? '<span style="color:#2E6B45; font-weight:700;">ظاهرة</span>' : '<span style="color:#9a90a6;">مخفية</span>'}</span></div>
+        <div class="th" style="${s.image_url ? `background-image:url('${esc(s.image_url)}')` : 'background:linear-gradient(120deg,#0B4A4E,#147A74)'}"></div>
+        <div class="tx"><b>${esc(s.title_ar || s.title_en || '(بدون عنوان)')}</b><span>${s.code ? 'الكود: <b dir="ltr">' + esc(s.code) + '</b> · ' : ''}${s.active ? '<span style="color:#2E6B45; font-weight:700;">ظاهرة</span>' : '<span style="color:#83A3A0;">مخفية</span>'}</span></div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button type="button" class="btn-secondary" data-up="${esc(s.id)}"${i === 0 ? ' disabled' : ''} style="padding:6px 12px;">↑</button>
           <button type="button" class="btn-secondary" data-down="${esc(s.id)}"${i === slides.length - 1 ? ' disabled' : ''} style="padding:6px 12px;">↓</button>
@@ -666,7 +666,7 @@
       <button type="button" class="btn-primary" id="bnSave" style="width:auto;">حفظ</button> <span id="bnMsg" style="font-size:13px; color:var(--alert);"></span>`,
       () => { /* الصور المرفوعة وغير المستخدمة تُترك (صغيرة) */ });
     const q = (id) => mm.el.querySelector('#' + id);
-    const paint = () => { q('bnPrev').style.backgroundImage = img ? `url('${img}')` : 'none'; if (!img) q('bnPrev').style.background = 'linear-gradient(120deg,#241D2E,#5B4A86)'; };
+    const paint = () => { q('bnPrev').style.backgroundImage = img ? `url('${img}')` : 'none'; if (!img) q('bnPrev').style.background = 'linear-gradient(120deg,#0B4A4E,#147A74)'; };
     paint();
     q('bnNoImg').addEventListener('click', () => { img = ''; paint(); });
     q('bnFile').addEventListener('change', async () => {
@@ -719,7 +719,7 @@
       $('tmCount').textContent = list.length + ' أخصائي';
       $('tmTiles').innerHTML = list.map(sp => {
         const f = flags(sp), p = portal[sp.id], s = sess[sp.id] || { paid: 0, done: 0 };
-        const c = sp.is_published ? '#3C8C5A' : '#9a90a6', bg = sp.is_published ? '#F3FAF5' : '#F5F3F7', bd = sp.is_published ? '#CFE6D6' : '#DDD7E2';
+        const c = sp.is_published ? '#3C8C5A' : '#83A3A0', bg = sp.is_published ? '#F3FAF5' : '#F2F8F6', bd = sp.is_published ? '#CFE6D6' : '#D3E5E1';
         const portalTxt = !p ? 'غير مربوط بالبوابة' : f.nologin ? 'لم يفعّل حسابه' : 'حسابه مفعّل ✓';
         return `<div class="app-tile" style="--c:${c}; --bg:${bg}; --bd:${bd};" tabindex="0" role="button" data-sp="${esc(sp.id)}">
           <div class="ph"><img class="pic" loading="lazy" src="${esc(sp.photo_url || SP_PLACEHOLDER)}" alt=""><span class="st">${sp.is_published ? 'منشور' : 'مخفي'}</span></div>
@@ -751,13 +751,13 @@
   usersCss.textContent = `
   .kx-ugrid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:14px; margin-bottom:30px; }
   .kx-ucard{ background:#fff; border:1px solid var(--fog-dim); border-radius:16px; padding:16px; cursor:pointer; display:flex; flex-direction:column; gap:10px; transition:transform .15s, box-shadow .15s; text-align:start; font-family:inherit; }
-  .kx-ucard:hover, .kx-ucard:focus-visible{ transform:translateY(-2px); box-shadow:0 16px 30px -22px rgba(36,29,46,.45); outline:none; border-color:var(--clarity); }
+  .kx-ucard:hover, .kx-ucard:focus-visible{ transform:translateY(-2px); box-shadow:0 16px 30px -22px rgba(11,74,78,.45); outline:none; border-color:var(--clarity); }
   .kx-ucard .top{ display:flex; gap:12px; align-items:center; }
   .kx-av{ width:46px; height:46px; border-radius:50%; background:var(--fog-dim); display:flex; align-items:center; justify-content:center; font-weight:700; color:var(--ink); object-fit:cover; flex:none; font-size:17px; }
   .kx-ucard .nm{ font-family:'Noto Kufi Arabic',sans-serif; font-weight:700; font-size:14.5px; line-height:1.5; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .kx-ucard .em{ font-size:12px; color:var(--text-muted-light); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; direction:ltr; text-align:start; }
   .kx-ucard .tags{ display:flex; gap:6px; flex-wrap:wrap; min-height:22px; }
-  .kx-tag{ font-size:11px; font-weight:700; padding:2px 9px; border-radius:100px; background:var(--bg,#ECE8EE); color:var(--c,#6B6072); }
+  .kx-tag{ font-size:11px; font-weight:700; padding:2px 9px; border-radius:100px; background:var(--bg,#E8F0EE); color:var(--c,#4A6B6C); }
   .kx-ucard .st{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; border-top:1px solid var(--fog-dim); padding-top:10px; text-align:center; }
   .kx-ucard .st b{ display:block; font-size:15px; font-family:'Noto Kufi Arabic',sans-serif; } .kx-ucard .st span{ font-size:11px; color:var(--text-muted-light); }
   .kx-ucard .ls{ font-size:11.5px; color:var(--text-muted-light); }
@@ -769,7 +769,7 @@
 
   const uf = { f: 'all', q: '', sort: 'new', view: 'tiles' };
   try { const v = localStorage.getItem('kx_uview'); if (v) uf.view = v; } catch (_) {}
-  const TAG = { admin: ['أدمن', '#8a6a2e', '#FBF1DC'], spec: ['أخصائي', '#5B4A86', '#E8E2F4'], guest: ['بدون حساب', '#6B6072', '#ECE8EE'], buyer: ['عميل دفع', '#2E6B45', '#DCEFE3'], repeat: ['عميل متكرر', '#fff', '#2E6B45'], fresh: ['جديد', '#7D5F27', '#FBF1DC'], idle: ['بلا حجز', '#6B6072', '#ECE8EE'] };
+  const TAG = { admin: ['أدمن', '#0F7C75', '#FFEDE5'], spec: ['أخصائي', '#147A74', '#DDF1EB'], guest: ['بدون حساب', '#4A6B6C', '#E8F0EE'], buyer: ['عميل دفع', '#2E6B45', '#DCEFE3'], repeat: ['عميل متكرر', '#fff', '#2E6B45'], fresh: ['جديد', '#0F7C75', '#FFEDE5'], idle: ['بلا حجز', '#4A6B6C', '#E8F0EE'] };
   const tagHtml = (k) => `<span class="kx-tag" style="--c:${TAG[k][1]}; --bg:${TAG[k][2]};">${TAG[k][0]}</span>`;
   const ago = (iso) => { if (!iso) return '—'; const d = Math.floor((Date.now() - new Date(iso).getTime()) / 86400e3); return d <= 0 ? 'اليوم' : d === 1 ? 'أمس' : d < 30 ? 'قبل ' + d + ' يوم' : fmtD(iso); };
 
@@ -797,7 +797,7 @@
         ${kpi(accts.length, 'حسابات مسجّلة', all.length - accts.length ? '+ ' + (all.length - accts.length) + ' عميل بلا حساب' : '')}${kpi(accts.filter(isNew).length, 'جدد آخر ٧ أيام', 'آخر ٣٠ يوم: ' + accts.filter(u => now - t(u.created_at) < 30 * D).length)}
         ${kpi(accts.filter(FLT.active).length, 'نشطون آخر ٣٠ يوم', 'سجّلوا دخولاً')}${kpi(buyers.length, 'عملاء دفعوا', all.filter(FLT.repeat).length + ' متكرر')}${kpi(usd(spent), 'إجمالي مدفوعاتهم', buyers.length ? 'متوسط ' + usd(spent / buyers.length) + ' للعميل' : '')}
       </div>
-      <div class="kx-card"><h3>التسجيلات الجديدة، آخر ٣٠ يوم</h3>${svgBars(series, { color: '#5B4A86', h: 110 })}</div>
+      <div class="kx-card"><h3>التسجيلات الجديدة، آخر ٣٠ يوم</h3>${svgBars(series, { color: '#147A74', h: 110 })}</div>
       <div class="app-filters"><div class="app-chips" id="usChips">${chips.map(([k, l]) => `<button type="button" class="app-chip${uf.f === k ? ' on' : ''}" data-f="${k}">${l}<span class="n">${all.filter(FLT[k]).length}</span></button>`).join('')}</div></div>
       <div class="kx-bar"><input type="search" id="usQ" placeholder="بحث بالاسم أو البريد" value="${esc(uf.q)}" style="min-width:230px;">
         <select id="usSort">${Object.entries(sorts).map(([k, v]) => `<option value="${k}"${uf.sort === k ? ' selected' : ''}>ترتيب: ${v[0]}</option>`).join('')}</select>
@@ -819,7 +819,7 @@
           <div>الحجوزات: <b>${u.bookings}</b> (مدفوعة ${u.paid_bookings})</div><div>إجمالي الدفع: <b>${usd(u.spent_usd)}</b></div>
           ${phone ? `<div>الهاتف: <b dir="ltr">${esc(phone)}</b></div>` : ''}${tz ? `<div>منطقته الزمنية: <b>${esc(tz.split('/').pop().replace(/_/g, ' '))}</b></div>` : ''}</div>
         <h3 style="font-size:14.5px; margin:14px 0 10px;">حجوزاته (${mine.length})</h3>
-        ${mine.length ? `<ul class="kx-tl">${mine.map(b => `<li>${esc(b.package_name)} · ${usd(core.amount(b))} — ${stChip(sessState(b))}<time>${fmtDT(b.preferred_datetime)} · ${esc((core.spec[b.specialist_id] || {}).full_name || b.specialist_name || 'بدون أخصائي')} · <a href="#" data-tl="${esc(b.id)}" style="color:var(--clarity); font-weight:700; text-decoration:underline;">المسار</a></time></li>`).join('')}</ul>` : '<p style="color:var(--text-muted-light);">لا حجوزات.</p>'}`);
+        ${mine.length ? `<ul class="kx-tl">${mine.map(b => `<li>${esc(b.package_name)} · ${usd(core.amount(b))} — ${stChip(sessState(b))}<time>${fmtDT(b.preferred_datetime)} · ${esc((core.spec[b.specialist_id] || {}).full_name || b.specialist_name || 'بدون أخصائي')} · <a href="#" data-tl="${esc(b.id)}" style="color:#0F7C75; font-weight:700; text-decoration:underline;">المسار</a></time></li>`).join('')}</ul>` : '<p style="color:var(--text-muted-light);">لا حجوزات.</p>'}`);
       const cp = mm.el.querySelector('#uCopy'); if (cp) cp.addEventListener('click', async () => { try { await navigator.clipboard.writeText(u.email); cp.textContent = 'تم النسخ ✓'; } catch (_) { prompt('انسخ البريد:', u.email); } });
       mm.el.querySelectorAll('[data-tl]').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); openTimeline(mine.find(b => b.id === a.dataset.tl), core); }));
     }
@@ -855,7 +855,7 @@
   shellCss.textContent = `
   main > .wrap, header > .wrap{ max-width:1260px; }
   .kx-shell{ display:grid; grid-template-columns:232px minmax(0,1fr); gap:26px; align-items:start; }
-  .kx-side{ position:sticky; top:14px; max-height:calc(100vh - 28px); overflow-y:auto; background:#fff; border:1px solid var(--fog-dim); border-radius:16px; padding:10px; box-shadow:0 12px 30px -24px rgba(36,29,46,.3); }
+  .kx-side{ position:sticky; top:14px; max-height:calc(100vh - 28px); overflow-y:auto; background:#fff; border:1px solid var(--fog-dim); border-radius:16px; padding:10px; box-shadow:0 12px 30px -24px rgba(11,74,78,.3); }
   .kx-gh{ font-size:11.5px; font-weight:700; color:var(--text-muted-light); padding:12px 12px 4px; letter-spacing:.02em; }
   .kx-side .admin-tab{ display:flex; width:100%; align-items:center; justify-content:space-between; gap:8px; margin:1px 0; padding:9px 12px; border:none; border-radius:10px; text-align:start; font-size:14px; color:var(--text-on-light); background:none; }
   .kx-side .admin-tab:hover{ background:var(--fog); }
@@ -882,7 +882,7 @@
     .kx-mbar span{ font-family:'Noto Kufi Arabic',sans-serif; font-weight:700; font-size:15px; }
     .kx-side{ position:fixed; top:0; bottom:0; right:0; width:min(300px,86vw); max-height:none; border-radius:0; z-index:90; transform:translateX(100%); transition:transform .22s ease; padding-top:18px; }
     .kx-shell.open .kx-side{ transform:none; }
-    .kx-shell.open + .kx-ovl, .kx-ovl.on{ display:block; position:fixed; inset:0; background:rgba(36,29,46,.5); z-index:80; }
+    .kx-shell.open + .kx-ovl, .kx-ovl.on{ display:block; position:fixed; inset:0; background:rgba(11,74,78,.5); z-index:80; }
     .kx-who{ display:none; }
   }
   `;
@@ -897,7 +897,7 @@
   window.alert = (m) => toast(m, /تعذّر|فشل|خطأ|غير صالح/.test(String(m)) ? 'err' : '');
 
   const readyCss = document.createElement('style');
-  readyCss.textContent = 'html:not(.kx-ready) #loginSection{ visibility:hidden; } html:not(.kx-ready) main::before{ content:"جارٍ التحميل..."; display:block; text-align:center; padding:90px 0; color:#6B6072; font-size:14px; }';
+  readyCss.textContent = 'html:not(.kx-ready) #loginSection{ visibility:hidden; } html:not(.kx-ready) main::before{ content:"جارٍ التحميل..."; display:block; text-align:center; padding:90px 0; color:#4A6B6C; font-size:14px; }';
   document.head.appendChild(readyCss);
   // نُظهر نموذج الدخول فقط بعد أن يقرّر السكربت الرئيسي فعلاً (دخول أو عدمه)، فلا يومض النموذج أثناء فحص الجلسة المحفوظة
   const markReady = () => document.documentElement.classList.add('kx-ready');
@@ -908,7 +908,7 @@
     let msg;
     try { const key = Object.keys(localStorage).find(k => /^sb-.*-auth-token$/.test(k)); msg = key ? 'جلستك المحفوظة انتهت أو رفضها الخادم، سجّل الدخول من جديد.' : 'لا توجد جلسة محفوظة بهذا المتصفح. إن تكرر هذا بعد كل تحديث للصفحة فالمتصفح يمسح بيانات الموقع (التصفح الخاص، أو منع التخزين، أو إضافة تنظّف الملفات).'; }
     catch (_) { msg = 'المتصفح يمنع حفظ الجلسة (التخزين محظور)، لذلك يُطلب الدخول بعد كل تحديث. اسمح بالتخزين لهذا الموقع.'; }
-    const p = document.createElement('p'); p.className = 'kx-diag'; p.style.cssText = 'font-size:12.5px; color:#6B6072; margin-top:14px; line-height:1.8;'; p.textContent = msg; card.appendChild(p);
+    const p = document.createElement('p'); p.className = 'kx-diag'; p.style.cssText = 'font-size:12.5px; color:#4A6B6C; margin-top:14px; line-height:1.8;'; p.textContent = msg; card.appendChild(p);
   };
   const watch = () => { if ($('dashboard').style.display === 'block' || (ls && ls.style.display === 'block')) markReady(); if (ls && ls.style.display === 'block' && $('dashboard').style.display !== 'block') diag(); };
   new MutationObserver(watch).observe($('dashboard'), { attributes: true, attributeFilter: ['style'] });
@@ -1026,7 +1026,7 @@
   const FLAG_L = { late_or_absent: 'الأخصائي تأخر كثيراً / لم يحضر', off_platform: 'طُلب التواصل أو الدفع خارج المنصة', uncomfortable: 'عدم ارتياح / عدم احترام', technical: 'مشكلة تقنية' };
   const ASP_L = { listening: 'الإصغاء والفهم', clarity: 'وضوح التوجيه', punctuality: 'الالتزام بالموعد' };
   const fbf = { f: 'all', spec: '' };
-  const starsTxt = (n) => '<span style="color:#C9A15F; letter-spacing:1px;">' + '★'.repeat(n) + '<span style="opacity:.25">' + '★'.repeat(5 - n) + '</span></span>';
+  const starsTxt = (n) => '<span style="color:#E8835F; letter-spacing:1px;">' + '★'.repeat(n) + '<span style="opacity:.25">' + '★'.repeat(5 - n) + '</span></span>';
   const npsOf = (rows) => { const r = rows.filter(x => x.recommend != null); if (!r.length) return null; return Math.round((r.filter(x => x.recommend >= 9).length - r.filter(x => x.recommend <= 6).length) / r.length * 100); };
   const needsAttention = (x) => x.submitted_at && !x.handled && (x.rating <= 2 || (x.flags || []).length);
   async function loadFeedback() {
@@ -1059,13 +1059,13 @@
         const b = bk[x.booking_id] || {}, sp = core.spec[x.specialist_id] || {};
         if (!x.submitted_at) return `<div class="kx-card" style="padding:12px 16px;">⏳ لم يردّ بعد · ${esc(b.full_name || '')} مع <b>${esc(sp.full_name || '—')}</b> · طُلب ${x.requested_at ? fmtD(x.requested_at) : '—'}</div>`;
         const asp = Object.entries(x.aspects || {}).map(([k, v]) => `${ASP_L[k] || k}: ${v}/5`).join(' · ');
-        const st = { pending: ['بانتظار الاعتماد', '#7D5F27', '#FBF1DC'], approved: ['معتمد (ظاهر للعموم)', '#2E6B45', '#DCEFE3'], hidden: ['غير منشور', '#6B6072', '#ECE8EE'] }[x.public_status];
+        const st = { pending: ['بانتظار الاعتماد', '#0F7C75', '#FFEDE5'], approved: ['معتمد (ظاهر للعموم)', '#2E6B45', '#DCEFE3'], hidden: ['غير منشور', '#4A6B6C', '#E8F0EE'] }[x.public_status];
         return `<div class="kx-card" style="${needsAttention(x) ? 'border-color:#C0562E;' : ''}">
           <div style="display:flex; gap:10px 14px; flex-wrap:wrap; align-items:center; margin-bottom:6px;"><span style="font-size:18px;">${starsTxt(x.rating)}</span><b>${esc(sp.full_name || '—')}</b><span style="font-size:12.5px; color:var(--text-muted-light);">${esc(b.full_name || x.client_first_name || '')} · ${esc(b.package_name || '')} · ${fmtD(x.submitted_at)}</span>
-            ${x.recommend != null ? `<span class="kx-st" style="--c:#5B4A86; --bg:#E8E2F4;">توصية ${x.recommend}/10</span>` : ''}${x.handled ? '<span class="kx-st" style="--c:#2E6B45; --bg:#DCEFE3;">تمت المتابعة</span>' : ''}</div>
+            ${x.recommend != null ? `<span class="kx-st" style="--c:#147A74; --bg:#DDF1EB;">توصية ${x.recommend}/10</span>` : ''}${x.handled ? '<span class="kx-st" style="--c:#2E6B45; --bg:#DCEFE3;">تمت المتابعة</span>' : ''}</div>
           ${(x.flags || []).length ? `<div style="margin:6px 0; display:flex; gap:6px; flex-wrap:wrap;">${x.flags.map(f => `<span class="kx-st" style="--c:#fff; --bg:#C0562E;">⚠ ${esc(FLAG_L[f] || f)}</span>`).join('')}</div>` : ''}
           ${asp ? `<div style="font-size:12.5px; color:var(--text-muted-light);">${esc(asp)}</div>` : ''}
-          ${x.comment ? `<p style="margin:8px 0; white-space:pre-line;">«${esc(x.comment)}» ${x.public_ok ? `<span class="kx-st" style="--c:${st[1]}; --bg:${st[2]};">${st[0]}</span>` : '<span class="kx-st" style="--c:#6B6072; --bg:#ECE8EE;">لم يسمح بالنشر</span>'}</p>` : ''}
+          ${x.comment ? `<p style="margin:8px 0; white-space:pre-line;">«${esc(x.comment)}» ${x.public_ok ? `<span class="kx-st" style="--c:${st[1]}; --bg:${st[2]};">${st[0]}</span>` : '<span class="kx-st" style="--c:#4A6B6C; --bg:#E8F0EE;">لم يسمح بالنشر</span>'}</p>` : ''}
           ${x.team_note ? `<p style="margin:8px 0; background:var(--fog); border-radius:10px; padding:8px 12px; font-size:13.5px; white-space:pre-line;"><b>ملاحظة خاصة للفريق:</b> ${esc(x.team_note)}</p>` : ''}
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:8px;">
             ${x.comment && x.public_ok ? (x.public_status === 'approved' ? `<button type="button" class="btn-secondary" data-fb="hide:${esc(x.id)}" style="padding:5px 12px; font-size:12px;">إخفاء عن العموم</button>` : `<button type="button" class="btn-primary" data-fb="approve:${esc(x.id)}" style="width:auto; margin:0; padding:6px 14px; font-size:12.5px;">اعتماد ونشر التعليق</button>${x.public_status === 'pending' ? `<button type="button" class="btn-secondary" data-fb="hide:${esc(x.id)}" style="padding:5px 12px; font-size:12px;">رفض</button>` : ''}`) : ''}
@@ -1131,9 +1131,9 @@
 
 
   /* ---------- المستثمرون والشركاء (للمشرف العام فقط) ---------- */
-  const INQ_ST = { new: ['جديد', '#C0562E'], contacted: ['تم التواصل', '#7D5F27'], in_talks: ['قيد التفاوض', '#4A3B5C'], signed: ['وُقّع', '#2E6B45'], declined: ['اعتذر', '#6B6072'] };
+  const INQ_ST = { new: ['جديد', '#C0562E'], contacted: ['تم التواصل', '#0F7C75'], in_talks: ['قيد التفاوض', '#0F7C75'], signed: ['وُقّع', '#2E6B45'], declined: ['اعتذر', '#4A6B6C'] };
   const OPT_LABEL = { profit_share: 'شراكة بالأرباح ٥ سنوات', equity: 'حصة ثابتة (دائمة)', undecided: 'لم يحدد' };
-  const STAGE = { reserved: ['محجوز', '#FDF3E8', '#7D5F27'], paid: ['مدفوع', '#E6EEF8', '#2C5C8F'], active: ['مفعَّل', '#E1F0E6', '#2E6B45'], cancelled: ['ملغى', '#EEE', '#6B6072'] };
+  const STAGE = { reserved: ['محجوز', '#FFF1EA', '#0F7C75'], paid: ['مدفوع', '#E6EEF8', '#2C5C8F'], active: ['مفعَّل', '#E1F0E6', '#2E6B45'], cancelled: ['ملغى', '#EEE', '#4A6B6C'] };
   const todayISO = () => new Date().toISOString().slice(0, 10);
   const addDaysISO = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
   const isOverdue = (p) => p.stage === 'reserved' && p.reserved_until && p.reserved_until < todayISO();
@@ -1142,7 +1142,7 @@
     const sum = (st) => live.filter(p => p.stage === st).reduce((a, p) => a + Number(p.percent || 0), 0);
     const r = sum('reserved'), pd = sum('paid'), ac = sum('active'), left = 20 - r - pd - ac, over = live.filter(isOverdue).length;
     const box = (label, val, color) => `<div class="kx-kpi"><b style="color:${color};">${num(val, 2)}٪</b><span>${label}</span></div>`;
-    return `<div class="kx-kpis" style="margin-bottom:14px;">${box('محجوزة (بانتظار التحويل)', r, '#7D5F27')}${box('مدفوعة', pd, '#2C5C8F')}${box('مفعَّلة', ac, '#2E6B45')}${box('المتاح للبيع من 20٪', left, left < 0 ? '#B5555B' : '#241D2E')}</div>${over ? `<div class="kx-warn">⚠ ${num(over)} حجز انتهت مهلته ولم يُدفع. ألغِه ليرجع للمتاح.</div>` : ''}${left < 0 ? '<div class="kx-warn" style="background:#FBECEC;border-color:#E8B9B9;color:#B5555B;">⚠ المجموع تجاوز 20٪. راجع الحصص.</div>' : ''}`;
+    return `<div class="kx-kpis" style="margin-bottom:14px;">${box('محجوزة (بانتظار التحويل)', r, '#0F7C75')}${box('مدفوعة', pd, '#2C5C8F')}${box('مفعَّلة', ac, '#2E6B45')}${box('المتاح للبيع من 20٪', left, left < 0 ? '#B5555B' : '#0B4A4E')}</div>${over ? `<div class="kx-warn">⚠ ${num(over)} حجز انتهت مهلته ولم يُدفع. ألغِه ليرجع للمتاح.</div>` : ''}${left < 0 ? '<div class="kx-warn" style="background:#FBECEC;border-color:#E8B9B9;color:#B5555B;">⚠ المجموع تجاوز 20٪. راجع الحصص.</div>' : ''}`;
   }
   async function loadInvestors() {
     const el = $('tab-investors');
@@ -1168,7 +1168,7 @@
       <div class="kx-card"><h3>طلبات الاهتمام (${inq.length})</h3>
         <div class="table-scroll" style="overflow-x:auto;"><table class="admin-table"><thead><tr><th>التاريخ</th><th>الاسم والتواصل</th><th>الخيار</th><th>الحالة</th><th>ملاحظاتي</th></tr></thead><tbody>
         ${inq.length ? inq.map(r => `<tr><td>${fmtDT(r.created_at)}</td>
-          <td><b>${esc(r.full_name)}</b> <span class="kx-st" style="--bg:#EEE8F5;--c:#4A3B5C;">${r.lang === 'en' ? 'EN' : 'AR'}</span><div style="font-size:12px;">${esc(r.country)} · <a href="mailto:${esc(r.email)}">${esc(r.email)}</a> · <a href="${esc(wa(r.phone))}" target="_blank" rel="noopener">${esc(r.phone)}</a></div>${r.message ? `<div style="font-size:12px;color:var(--text-muted-light);max-width:340px;">${esc(r.message)}</div>` : ''}</td>
+          <td><b>${esc(r.full_name)}</b> <span class="kx-st" style="--bg:#E8F5F1;--c:#0F7C75;">${r.lang === 'en' ? 'EN' : 'AR'}</span><div style="font-size:12px;">${esc(r.country)} · <a href="mailto:${esc(r.email)}">${esc(r.email)}</a> · <a href="${esc(wa(r.phone))}" target="_blank" rel="noopener">${esc(r.phone)}</a></div>${r.message ? `<div style="font-size:12px;color:var(--text-muted-light);max-width:340px;">${esc(r.message)}</div>` : ''}</td>
           <td>${esc(OPT_LABEL[r.option_pref] || r.option_pref)}${r.percent_wanted != null ? ' · ' + num(r.percent_wanted, 1) + '٪' : ''}</td>
           <td><select data-inq="${esc(r.id)}" class="kx-inq-st">${Object.entries(INQ_ST).map(([k, v]) => `<option value="${k}"${r.status === k ? ' selected' : ''}>${v[0]}</option>`).join('')}</select></td>
           <td><input type="text" data-note="${esc(r.id)}" value="${esc(r.admin_notes || '')}" maxlength="500" style="min-width:160px;"></td></tr>`).join('') : '<tr><td colspan="5" style="color:var(--text-muted-light);">لا توجد طلبات بعد.</td></tr>'}
