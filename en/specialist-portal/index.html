@@ -84,8 +84,6 @@
   .note .meta{ display:flex; justify-content:space-between; gap:8px; font-size:12px; color:var(--text-muted-light); margin-bottom:6px; }
   .privacy{ background:rgba(255,184,154,.12); border:1px solid rgba(255,184,154,.4); border-radius:12px; padding:10px 14px; font-size:13px; margin-bottom:18px; }
   .avatar{ width:96px; height:96px; border-radius:50%; object-fit:cover; background:var(--fog-dim); border:1px solid var(--fog-dim); }
-  /* بطاقة الفريق داخل دائرة صغيرة: نقرّب على الوجه */
-  .avatar[src*="/specialist-photos/cards/"]{ object-position:50% 50%; transform-origin:39.4% 19.8%; transform:translate(10.6%,30.2%) scale(2.4); clip-path:circle(20.8% at 39.4% 19.8%); }
   a.lnk{ color:#0F7C75; text-decoration:underline; font-weight:600; }
   .section-gap{ margin-top:22px; }
   .cbox{ background:#fff; border:1px solid var(--fog-dim); border-radius:18px; display:flex; flex-direction:column; height:min(74vh, 660px); min-height:420px; overflow:hidden; }
@@ -105,6 +103,7 @@
   .reqcard{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; background:#FFF5F0; border:1.5px solid #FFD9C9; border-radius:14px; padding:14px 18px; margin-bottom:10px; }
   .srow{ display:flex; gap:8px 10px; flex-wrap:wrap; align-items:center; padding:10px 0; border-top:1px solid var(--fog-dim); }
 </style>
+<link rel="stylesheet" href="/team-avatars.css?v=1">
 </head>
 <body>
 <header>

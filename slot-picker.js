@@ -46,8 +46,6 @@
   .sp-card{ display:flex; gap:12px; align-items:flex-start; background:#fff; border:1.5px solid var(--fog-dim); border-radius:16px; padding:12px; }
   .sp-card.on{ border-color:var(--clarity); background:#FFF3EC; box-shadow:0 0 0 3px rgba(255,184,154,.25); }
   .sp-card img, .sp-card .noimg{ width:58px; height:58px; border-radius:50%; object-fit:cover; flex:0 0 auto; background:var(--fog-dim); }
-  /* بطاقة الفريق داخل دائرة صغيرة: نقرّب على الوجه */
-  .sp-card img[src*="/specialist-photos/cards/"]{ object-position:50% 50%; transform-origin:39.4% 19.8%; transform:translate(10.6%,30.2%) scale(2.4); clip-path:circle(20.8% at 39.4% 19.8%); }
   .sp-card .inf{ flex:1; min-width:0; }
   .sp-card .nm{ font-family:'Noto Kufi Arabic',sans-serif; font-weight:700; font-size:14px; color:var(--ink); line-height:1.6; }
   .sp-card .sp{ font-size:12.5px; color:var(--text-muted-light); line-height:1.7; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
@@ -58,6 +56,7 @@
   .sp-more{ width:100%; margin-top:10px; border:1.5px dashed var(--fog-dim); background:transparent; border-radius:12px; padding:11px; font-family:inherit; font-weight:700; font-size:13.5px; color:var(--ink); cursor:pointer; }
   .cal-day:focus-visible, .cal-nav:focus-visible, .sp-more:focus-visible{ outline:3px solid rgba(255,184,154,.6); outline-offset:2px; }
   `;
+  if (!document.getElementById('teamAvatarsCss')) { const l = document.createElement('link'); l.id = 'teamAvatarsCss'; l.rel = 'stylesheet'; l.href = '/team-avatars.css?v=1'; document.head.appendChild(l); }
   document.head.appendChild(css);
 
   let slots = [], specs = new Map(), byDay = new Map();
