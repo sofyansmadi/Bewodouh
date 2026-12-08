@@ -510,4 +510,16 @@
     <xhtml:link rel="alternate" hreflang="ar" href="https://bewoduh.com/trainings/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://bewoduh.com/en/trainings/"/>
   </url>
+  <url>
+    <loc>https://bewoduh.com/match/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bewoduh.com/match/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bewoduh.com/en/match/"/>
+  </url>
+  <url>
+    <loc>https://bewoduh.com/en/match/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://bewoduh.com/match/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bewoduh.com/en/match/"/>
+  </url>
 </urlset>
