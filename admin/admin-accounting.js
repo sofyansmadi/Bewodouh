@@ -213,7 +213,7 @@
     };
     out.innerHTML = `
       <div class="acc-kpis">
-        ${kpi('كاش لازم يكون معك', p.cashMe, 'دينار · من مصاري الشركة', true)}
+        ${kpi('حساب الأردن', p.cashMe, 'دينار · من مصاري الشركة', true)}
         ${kpi('بعد دفع المستحقات', p.cashMe - p.dues, 'دينار')}
         ${kpi('بحسابات الشركة (تقديري)', inJod(p.company), gb(p.company))}
         ${kpi('أموال المستثمرين', inJod(p.invested), gb(p.invested))}
@@ -306,7 +306,7 @@
     out.innerHTML = `
       <div class="acc-wrap"><table><thead><tr><th>الحساب</th><th>رصيد الدفاتر</th><th>آخر رصيد فعلي</th><th>الرصيد التقديري الآن</th><th></th></tr></thead><tbody>
       ${D.accounts.map((a) => a.holder === 'owner'
-        ? `<tr><td><b>${esc(a.name)}</b><small>${CUR[a.currency]}</small></td><td colspan="3">لازم يكون معك: <b>${num(position().cashMe)}</b> دينار</td><td></td></tr>`
+        ? `<tr><td><b>${esc(a.name)}</b><small>${CUR[a.currency]}</small></td><td colspan="3">حساب الأردن: <b>${num(position().cashMe)}</b> دينار</td><td></td></tr>`
         : `<tr><td><b>${esc(a.name)}</b><small>${CUR[a.currency]}</small></td><td>${num(bookBalance(a))}</td><td>${a.actual == null ? '—' : num(a.actual) + `<small>بتاريخ <bdi dir="ltr">${a.actual_on}</bdi></small>`}</td><td><b>${num(currentBalance(a))}</b></td><td><button type="button" class="acc-btn sm" data-actual="${esc(a.name)}">إدخال الرصيد</button></td></tr>`).join('')}
       </tbody></table></div>
       <div class="acc-bar"><b style="font-size:14.5px;">المستثمرون</b><button type="button" class="acc-btn sm" id="accInvAdd">+ مستثمر</button></div>
