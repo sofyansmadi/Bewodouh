@@ -108,7 +108,7 @@ function renderArticle(article, titleBySlug) {
       <div class="cta-box">
         <h3>${article.cta_title}</h3>
         <p>${article.cta_desc || ''}</p>
-        <a href="${article.cta_link || '/sales-page/'}" class="btn-primary">${article.cta_label || 'احجز استشارتك الأولى'}</a>
+        <a href="${article.cta_link || '/match/'}" class="btn-primary">${article.cta_label || 'احجز استشارتك الأولى'}</a>
       </div>` : '';
 
   const pullBlock = article.pull_quote ? `\n      <div class="pull">${article.pull_quote}</div>\n` : '';

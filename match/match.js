@@ -8,16 +8,16 @@
     : 'خبرة ' + (n === 1 ? 'سنة' : n === 2 ? 'سنتين' : n <= 10 ? n + ' سنوات' : n + ' سنة');
   const norm = (s) => String(s || '').toLowerCase().replace(/[ً-ٰٟ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
   const TOPICS = {
-    anxiety: [t('القلق ونوبات الهلع', 'Anxiety and panic'), /قلق|هلع|anxiety|panic/],
-    mood: [t('الحزن المستمر أو الاكتئاب', 'Low mood or depression'), /اكتئاب|مزاج|depress|mood/],
-    stress: [t('الضغوط والإرهاق', 'Stress and burnout'), /ضغوط|ضغط نفس|توتر|احتراق|stress|burnout/],
-    relations: [t('العلاقات والأسرة', 'Relationships and family'), /علاق|زواج|زوجي|اسري|اسره|الاسر|marital|relationship|family|couple/],
-    trauma: [t('صدمة أو تجربة مؤلمة', 'Trauma or a painful experience'), /صدم|trauma|ptsd/],
-    esteem: [t('الثقة بالنفس وتقدير الذات', 'Confidence and self-esteem'), /تقدير الذات|ثقه بالنفس|الثقه|self.?esteem|confidence/],
-    emotion: [t('التحكّم بالمشاعر والغضب', 'Managing emotions and anger'), /تنظيم المشاعر|تنظيم الانفعال|الغضب|emotion|anger/],
-    ocd: [t('الأفكار أو الأفعال المتكررة (الوسواس)', 'Obsessive thoughts or compulsions'), /وسواس|obsess|\bocd\b/],
+    anxiety: [t('قلق وهلع', 'Anxiety'), /قلق|هلع|anxiety|panic/],
+    mood: [t('حزن واكتئاب', 'Low mood'), /اكتئاب|مزاج|depress|mood/],
+    stress: [t('ضغوط وإرهاق', 'Stress'), /ضغوط|ضغط نفس|توتر|احتراق|stress|burnout/],
+    relations: [t('علاقات وزواج', 'Relationships'), /علاق|زواج|زوجي|اسري|اسره|الاسر|marital|relationship|family|couple/],
+    trauma: [t('صدمة أو فقد', 'Trauma or loss'), /صدم|trauma|ptsd/],
+    esteem: [t('ثقة بالنفس', 'Self-esteem'), /تقدير الذات|ثقه بالنفس|الثقه|self.?esteem|confidence/],
+    emotion: [t('غضب ومشاعر', 'Anger and emotions'), /تنظيم المشاعر|تنظيم الانفعال|الغضب|emotion|anger/],
+    ocd: [t('وسواس', 'OCD'), /وسواس|obsess|\bocd\b/],
     addiction: [t('الإدمان', 'Addiction'), /ادمان|addict|substance/],
-    growth: [t('تطوير الذات والأهداف', 'Personal growth and goals'), /تطوير|اهداف|كوتش|مدرب|مهارات الحياه|coach|growth|life skills/]
+    growth: [t('تطوير ذات', 'Personal growth'), /تطوير|اهداف|كوتش|مدرب|مهارات الحياه|coach|growth|life skills/]
   };
   const DIALECTS = [
     ['jo', t('أردنية أو فلسطينية', 'Jordanian or Palestinian'), ['jo', 'ps']],
@@ -27,18 +27,16 @@
     ['magh', t('مغاربية', 'North African'), ['tn', 'dz', 'ma', 'ly']],
     ['any', t('لا يهمّني', 'No preference'), []]];
 
-  const A = { track: null, adult: null, safe: null, topics: [], gender: null, dialect: null };
-  const YES = t('نعم', 'Yes'), NO = t('لا', 'No');
+  const A = { gender: null, topics: [], dialect: null };
   const STEPS = [
-    { key: 'track', q: t('لمن تبحث عن الدعم؟', 'Who is the support for?'), opts: [['me', t('لي أنا', 'For me')], ['couple', t('لعلاقتي أو زواجي', 'For my relationship or marriage')]] },
-    { key: 'adult', q: t('هل عمرك 18 سنة أو أكثر؟', 'Are you 18 or older?'), opts: [['yes', YES], ['no', NO]] },
-    { key: 'safe', q: t('هل أنت في خطر الآن، أو تراودك أفكار بإيذاء نفسك؟', 'Are you in danger now, or having thoughts of harming yourself?'),
-      sub: t('نسأل لأن بعض الحالات تحتاج مساعدة فورية لا ينتظر فيها موعد.', 'We ask because some situations need immediate help that should not wait for an appointment.'), opts: [['no', NO], ['yes', YES]] },
-    { key: 'topics', q: t('ما الذي تودّ العمل عليه؟', 'What would you like to work on?'), sub: t('اختر حتى ثلاثة.', 'Choose up to three.'), multi: 3,
-      skip: () => A.track === 'couple', opts: Object.entries(TOPICS).map(([k, v]) => [k, v[0]]) },
-    { key: 'gender', q: t('هل تفضّل أن يكون المختص رجلاً أم امرأة؟', 'Would you prefer a man or a woman?'), opts: [['any', t('لا يهمّني', 'No preference')], ['f', t('امرأة', 'A woman')], ['m', t('رجل', 'A man')]] },
-    { key: 'dialect', q: t('أي لهجة ترتاح لها أكثر؟', 'Which Arabic dialect are you most comfortable with?'), opts: DIALECTS.map(d => [d[0], d[1]]) }
+    { key: 'gender', q: t('مين بترتاح تحكي معه؟', 'Who would you like to talk to?'), opts: [['f', t('امرأة', 'A woman')], ['m', t('رجل', 'A man')], ['any', t('لا فرق', 'No preference')]] },
+    { key: 'topics', q: t('على ماذا تودّ العمل؟', 'What would you like help with?'), sub: t('اختر حتى ثلاثة', 'Choose up to three'), multi: 3, grid: true, opts: Object.entries(TOPICS).map(([k, v]) => [k, v[0]]) },
+    { key: 'dialect', q: t('أي لهجة تفضّل؟', 'Which dialect do you prefer?'), grid: true, opts: DIALECTS.map(d => [d[0], d[1]]) }
   ];
+  // سطر ثابت بدل شاشتي العمر والسلامة
+  const NOTE = `<p class="mq-note">${t('خدمتنا للبالغين 18+. في خطر الآن؟ اتصل بالطوارئ فوراً (الأردن 911).', 'For adults 18+. In danger right now? Call emergency services (Jordan: 911).')}</p>`;
+  const anyHref = () => { const promo = new URLSearchParams(location.search).get('promo'); return t('/sales-page/?', '/en/sales-page/?') + new URLSearchParams(Object.assign({ quick: '1', package: 'استشارة سريعة' }, promo ? { promo } : {})); };
+  const popup = () => root.querySelectorAll('.mq-book').forEach(a => a.onclick = (e) => { e.preventDefault(); BW.openBooking(a.getAttribute('href')); });
 
   // النوع (أخصائي/مدرّب) والجنس يُقرآن من قاعدة البيانات مع الفريق والمواعيد
   const loadExtra = async () => {
@@ -49,20 +47,16 @@
   const loadAll = () => Promise.all([BW.loadTeam(), BW.loadAvailability(), loadExtra()]);
   let data = loadAll(); data.catch(() => {});
   let i = 0;
-  const shown = () => STEPS.filter(s => !(s.skip && s.skip()));
   const focusTop = () => { const h = root.querySelector('h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); const y = h.getBoundingClientRect().top; if (y < 0 || y > innerHeight * .6) h.scrollIntoView({ block: 'center' }); } };
 
-  function stop(title, text) {
-    root.innerHTML = `<button type="button" class="mq-back">${t('رجوع', 'Back')}</button><div class="mq-alert"><h2>${title}</h2><p>${text}</p></div>`;
-    root.querySelector('.mq-back').onclick = () => render(true); focusTop();
-  }
-
   function render(focus) {
-    const steps = shown(), s = steps[i];
-    root.innerHTML = `<div class="mq-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${steps.length}" aria-valuenow="${i}"><i style="width:${(i + 1) / (steps.length + 1) * 100}%"></i></div>
-      ${i ? `<button type="button" class="mq-back">${t('رجوع', 'Back')}</button>` : ''}<h2>${s.q}</h2>${s.sub ? `<p class="sub">${s.sub}</p>` : ''}
-      <div>${s.opts.map(([v, label]) => `<button type="button" class="mq-opt" data-v="${v}" aria-pressed="${s.multi ? A[s.key].includes(v) : A[s.key] === v}">${label}</button>`).join('')}</div>
-      ${s.multi ? `<button type="button" class="mq-next" ${A[s.key].length ? '' : 'disabled'}>${t('التالي', 'Next')}</button>` : ''}`;
+    const s = STEPS[i];
+    root.innerHTML = `<div class="mq-top">${i ? `<button type="button" class="mq-back">${t('رجوع', 'Back')}</button>` : '<span></span>'}<span>${t(`${i + 1} من ${STEPS.length}`, `${i + 1} of ${STEPS.length}`)}</span></div>
+      <div class="mq-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${STEPS.length}" aria-valuenow="${i}"><i style="width:${(i + 1) / STEPS.length * 100}%"></i></div>
+      <h2>${s.q}</h2>${s.sub ? `<p class="sub">${s.sub}</p>` : ''}
+      <div class="${s.grid ? 'mq-grid' : ''}">${s.opts.map(([v, label]) => `<button type="button" class="mq-opt" data-v="${v}" aria-pressed="${s.multi ? A[s.key].includes(v) : A[s.key] === v}">${label}</button>`).join('')}</div>
+      ${s.multi ? `<button type="button" class="mq-next" ${A[s.key].length ? '' : 'disabled'}>${t('التالي', 'Next')}</button>` : ''}
+      <p class="mq-self"><a class="mq-book" href="${esc(anyHref())}">${t('أو اختر الموعد مباشرة', 'Or just pick a time')}</a></p>${NOTE}`;
     const back = root.querySelector('.mq-back'); if (back) back.onclick = () => { i--; render(true); };
     root.querySelectorAll('.mq-opt').forEach(b => b.onclick = () => {
       const v = b.dataset.v;
@@ -71,20 +65,16 @@
         if (at >= 0) l.splice(at, 1); else if (l.length < s.multi) l.push(v);
         b.setAttribute('aria-pressed', l.includes(v)); root.querySelector('.mq-next').disabled = !l.length; return;
       }
-      A[s.key] = v;
-      if (s.key === 'adult' && v === 'no') return stop(t('خدماتنا الحالية للبالغين', 'Our services are currently for adults'),
-        t('تحدّث مع أحد والديك أو شخص بالغ تثق به ليساعدك في الوصول إلى مختص بالأطفال والمراهقين.', 'Talk to a parent or an adult you trust, who can help you reach a child and adolescent specialist.'));
-      if (s.key === 'safe' && v === 'yes') return stop(t('سلامتك أولاً', 'Your safety comes first'),
-        t('اتصل الآن بالطوارئ في بلدك (في الأردن: 911)، أو توجّه إلى أقرب مستشفى، وأخبر شخصاً قريباً منك. بوضوح ليست خدمة طوارئ.', 'Call your local emergency number now (in Jordan: 911), or go to the nearest hospital, and tell someone close to you. Bewoduh is not an emergency service.'));
-      next();
+      A[s.key] = v; next();
     });
     const n = root.querySelector('.mq-next'); if (n) n.onclick = next;
+    popup();
     if (focus) focusTop();
   }
-  function next() { i++; if (i < shown().length) render(true); else results(); }
+  function next() { i++; if (i < STEPS.length) render(true); else results(); }
 
   function match(team, avail, extra) {
-    const topics = A.track === 'couple' ? ['relations'] : A.topics;
+    const topics = A.topics;
     const growthOnly = topics.length === 1 && topics[0] === 'growth';
     const wanted = (DIALECTS.find(d => d[0] === A.dialect) || [])[2] || [];
     return team.map(sp => {
@@ -116,21 +106,19 @@
     const top = match(team, avail, extra).slice(0, 5);
     const promo = new URLSearchParams(location.search).get('promo');
     const book = (sp, name) => t('/sales-page/?', '/en/sales-page/?') + new URLSearchParams(Object.assign({ specialist: sp.full_name, package: 'استشارة سريعة' }, EN ? { label: name } : {}, promo ? { promo } : {}));
-    root.innerHTML = `<button type="button" class="mq-back">${t('تعديل الإجابات', 'Change my answers')}</button>
-      <h2>${top.length ? t('اقترحنا لك هؤلاء', 'Here are our suggestions') : t('لم نجد تطابقاً واضحاً', 'We could not find a clear match')}</h2>
-      <p class="sub">${top.length ? t('حسب المجالات المذكورة في ملفاتهم، وأقرب المواعيد، وتفضيلاتك. القرار لك.', 'Based on the areas listed in their profiles, their next available times and your preferences. The choice is yours.')
-        : t('جرّب تغيير تفضيلاتك، أو تصفّح الفريق كاملاً.', 'Try changing your preferences, or browse the whole team.')}</p>
+    root.innerHTML = `<div class="mq-top"><button type="button" class="mq-back">${t('تعديل', 'Change')}</button><span></span></div>
+      <h2>${top.length ? t('اختر المختص', 'Choose your specialist') : t('لم نجد تطابقاً', 'No match found')}</h2>
+      ${top.length ? '' : `<p class="sub">${t('غيّر اختياراتك، أو اختر الموعد مباشرة.', 'Change your answers, or just pick a time.')}</p>`}
       ${top.map(m => { const l = BW.loc(m.sp); return `<article class="mq-card"><img class="ph avatar" src="${esc(m.sp.photo_url || BW.PLACEHOLDER)}" alt="">
         <div><h3>${esc(l.name)} ${BW.countryTag(m.sp)}</h3>
-        <div class="mq-meta">${m.coach ? t('مدرّب · ', 'Coach · ') : ''}${esc((l.specialty || '').slice(0, 80))}${m.sp.years_experience ? ' · ' + yearsTxt(m.sp.years_experience) : ''}</div>
-        ${m.hits.map(k => `<span class="mq-chip">${TOPICS[k][0]}</span>`).join('')}
+        <div class="mq-meta">${m.coach ? t('مدرّب · ', 'Coach · ') : ''}${m.sp.years_experience ? yearsTxt(m.sp.years_experience) + ' · ' : ''}${esc(l.specialty || '')}</div>
         ${BW.availTag(m.slots)}
-        <div class="mq-act"><a class="mq-book" href="${esc(book(m.sp, l.name))}">${t('احجز موعداً', 'Book a session')}</a><a class="more" href="${t('/specialist/', '/en/specialist/')}?slug=${encodeURIComponent(m.sp.slug)}">${t('الملف الكامل', 'Full profile')}</a></div></div></article>`; }).join('')}
-      <p class="sub"><a href="${teamHref}"><u>${t('عرض كل الفريق', 'See the whole team')}</u></a></p>`;
+        <div class="mq-act"><a class="mq-book" href="${esc(book(m.sp, l.name))}">${t('احجز', 'Book')}</a><a class="more" href="${t('/specialist/', '/en/specialist/')}?slug=${encodeURIComponent(m.sp.slug)}">${t('الملف', 'Profile')}</a></div></div></article>`; }).join('')}
+      <p class="mq-self"><a class="mq-book" href="${esc(anyHref())}">${t('أو اختر الموعد مباشرة', 'Or just pick a time')}</a> · <a href="${teamHref}">${t('كل الفريق', 'Whole team')}</a></p>${NOTE}`;
     root.querySelector('.mq-back').onclick = () => { i = 0; render(true); };
     focusTop();
     // نافذة الحجز نفسها المستخدمة في الموقع: تعرض نموذج الحجز فقط، والرابط يبقى بديلاً
-    root.querySelectorAll('.mq-book').forEach(a => a.onclick = (e) => { e.preventDefault(); BW.openBooking(a.getAttribute('href')); });
+    popup();
   }
   render();
 })();

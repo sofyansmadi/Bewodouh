@@ -145,7 +145,7 @@ class SiteNav extends HTMLElement {
     <nav class="mobile-menu" id="mobileMenu" aria-label="${t('القائمة الرئيسية', 'Main menu')}">
       ${links.map(l => `<a href="${appHref(lp(l.href))}"${l.key && l.key === active ? ' class="active"' : ''}>${l.label}</a>`).join('')}
       <a href="${appHref(lp('/specialist-portal/'))}" class="mm-spec">${t('دخول الأخصائيين', 'Specialists sign in')}</a>
-      <a href="${appHref(lp('/sales-page/'))}" class="mm-cta">${t('احجز استشارة', 'Book a Consultation')}</a>
+      <a href="${appHref(lp('/match/'))}" class="mm-cta">${t('احجز استشارة', 'Book a Consultation')}</a>
     </nav>`;
 
     this.innerHTML = `
@@ -154,7 +154,7 @@ class SiteNav extends HTMLElement {
       <div class="nav-actions">
         <div class="nav-links">
           ${linksHtml}
-          <a href="${appHref(lp('/sales-page/'))}" class="nav-cta">${t('احجز استشارة', 'Book a Consultation')}</a>
+          <a href="${appHref(lp('/match/'))}" class="nav-cta">${t('احجز استشارة', 'Book a Consultation')}</a>
         </div>
         ${specLinkHtml}
         ${langSwitchHtml}
@@ -240,7 +240,7 @@ class SiteFooter extends HTMLElement {
           <a href="${h('/join/')}">${t('انضم إلينا', 'Join us')}</a>
           <a href="${h('/faq/')}">${t('الأسئلة الأكثر شيوعاً', 'FAQ')}</a>
           <a href="${h('/daily-exercises/')}">${t('تمارين يومية', 'Daily exercises')}</a>
-          <a href="${h('/sales-page/')}">${t('احجز استشارة', 'Book a Consultation')}</a>
+          <a href="${h('/match/')}">${t('احجز استشارة', 'Book a Consultation')}</a>
           <a href="${h('/invest/')}" class="footer-invest">${t('الشراكة والاستثمار', 'Partner & invest')}</a>
         </div>
         <div class="footer-col">
@@ -282,7 +282,7 @@ class SiteFooter extends HTMLElement {
         <a href="${h('/join/')}" ${linkStyle}>${t('انضم إلينا', 'Join us')}</a>
         <a href="${h('/faq/')}" ${linkStyle}>${t('الأسئلة الأكثر شيوعاً', 'FAQ')}</a>
         <a href="${h('/daily-exercises/')}" ${linkStyle}>${t('تمارين يومية', 'Daily exercises')}</a>
-        <a href="${h('/sales-page/')}" ${linkStyle}>${t('احجز استشارة', 'Book a Consultation')}</a>
+        <a href="${h('/match/')}" ${linkStyle}>${t('احجز استشارة', 'Book a Consultation')}</a>
         <a href="${h('/invest/')}" class="footer-invest">${t('الشراكة والاستثمار', 'Partner & invest')}</a>
         <a href="https://wa.me/447832339216" target="_blank" rel="noopener" ${linkStyle}>${t('واتساب', 'WhatsApp')} <bdi dir="ltr">+44 7832 339216</bdi></a>
         <a href="${h('/terms/')}" ${linkStyle}>${t('شروط الاستخدام', 'Terms of Use')}</a>

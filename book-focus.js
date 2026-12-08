@@ -42,7 +42,7 @@
   .cur-row select{ border:1.5px solid var(--fog-dim); border-radius:10px; padding:7px 10px; font-family:inherit; font-size:13px; background:var(--fog); color:var(--text-on-light); }
   #priceSummary .cvline{ display:block; font-weight:500; font-size:13px; color:var(--text-muted-light); margin-top:4px; }
   .focus-more{ text-align:center; font-size:13px; margin-top:16px; }
-  .focus-more a{ color:var(--clarity); font-weight:700; text-decoration:underline; }
+  .focus-more a{ color:#0F7C75; font-weight:700; text-decoration:underline; }
   `;
   document.head.appendChild(css);
 
@@ -123,14 +123,122 @@
     }, true);
   }
 
-  /* ---------- ترتيب أسهل: الباقة ← الموعد ← بياناتك ← الدفع ---------- */
-  if (focus) {
-    const msgField = document.getElementById('bkMessage').closest('.field');
-    ['bkName', 'bkEmail', 'bkPhone'].forEach(id => { const f = document.getElementById(id).closest('.field'); if (f && msgField) msgField.insertAdjacentElement('beforebegin', f); });
-  }
+  const CLIQ_ENABLED = false;
+  const CLIQ_ON = CLIQ_ENABLED;
+
+  /* ---------- حجز مختصر بخطوتين: ١) الموعد  ٢) بياناتك والدفع (عرض فقط، لا يغيّر منطق الإرسال) ---------- */
+  if (focus) (function () {
+    const $ = (id) => document.getElementById(id);
+    const fieldOf = (id) => { const e = $(id); return e && e.closest('.field'); };
+    const el = (tag, cls, html) => { const e = document.createElement(tag); e.className = cls; if (html != null) e.innerHTML = html; if (tag === 'button') e.type = 'button'; return e; };
+    const submit = form.querySelector('button[type="submit"]');
+    const dtWrap = $('dtField').closest('.field'), hint = $('dateTimeHint'), promoField = $('promoField'), msgField = fieldOf('bkMessage'), sum = $('priceSummary');
+    if (!submit || !dtWrap || !hint) return;
+    if (!sel.value) sel.value = 'استشارة سريعة';
+
+    const wcss = document.createElement('style');
+    wcss.textContent = `
+    html.focus #booking-form .section-lede, html.focus #booking-form .eyebrow{ display:none; }
+    html.focus #booking-form .section-title{ font-size:19px; margin-bottom:10px; }
+    html.focus #specialistBanner{ padding:9px 14px !important; margin-bottom:12px !important; font-size:14px; }
+    html.embed #booking-form{ padding-top:10px; }
+    .bw-wiz .slot-title{ display:none; }
+    .bw-wiz .tz-bar{ border:0; background:none; padding:0; margin-bottom:10px; gap:6px; font-size:12.5px; }
+    .bw-wiz .tz-bar .tz-note{ display:none; }
+    .bw-wiz .tz-bar select{ min-height:34px; padding:4px 8px; font-size:12.5px; }
+    .bw-wiz[data-step="1"] .s2, .bw-wiz[data-step="2"] .s1{ display:none !important; }
+    .bw-wiz:not(.pk-open) #pkCardsField, .bw-wiz:not(.pk-open) #curRow{ display:none !important; }
+    .bw-wiz:not(.promo-open) #promoField, .bw-wiz:not(.note-open) .note-field{ display:none !important; }
+    .bw-wiz .pm-group + ul, .bw-wiz [hidden]{ display:none !important; }
+    .bw-bar{ display:flex; justify-content:space-between; align-items:center; gap:10px; background:var(--fog); border-radius:12px; padding:10px 14px; margin-bottom:12px; font-size:14px; font-weight:700; }
+    .bw-bar small{ display:block; font-weight:500; color:var(--text-muted-light); font-size:12.5px; }
+    .bw-link-btn{ background:none; border:0; padding:6px 0; font-family:inherit; font-size:13.5px; font-weight:700; color:#0F7C75; text-decoration:underline; cursor:pointer; }
+    .bw-extras{ display:flex; gap:18px; flex-wrap:wrap; margin:-6px 0 10px; }
+    .bw-err{ color:var(--alert); font-size:13.5px; margin:0 0 10px; }
+    .bw-err:empty{ display:none; }
+    .bw-fine{ text-align:center; font-size:12.5px; color:var(--text-muted-light); margin-top:8px; }
+    `;
+    document.head.appendChild(wcss);
+
+    // خطوة ١: سطر الباقة + الموعد + «التالي»
+    const pkBar = el('div', 'bw-bar s1', '<span><span id="bwPkName"></span><small id="bwPkSub"></small></span>');
+    const pkBtn = el('button', 'bw-link-btn'); pkBtn.textContent = t('تغيير', 'Change'); pkBtn.setAttribute('aria-expanded', 'false'); pkBar.appendChild(pkBtn);
+    form.prepend(pkBar);
+    [$('curRow'), $('pkCardsField')].filter(Boolean).forEach(e => { e.classList.add('s1'); });
+    if (cardsHost.parentNode) pkBar.after(cardsHost, ...($('curRow') ? [$('curRow')] : []));
+    pkBtn.addEventListener('click', () => { const open = form.classList.toggle('pk-open'); pkBtn.setAttribute('aria-expanded', open); pkBtn.textContent = open ? t('إغلاق', 'Close') : t('تغيير', 'Change'); });
+    dtWrap.classList.add('s1');
+    const next = el('button', 'btn-primary s1'); next.id = 'bwNext'; next.textContent = t('التالي', 'Next');
+    dtWrap.after(next);
+
+    // خطوة ٢: الموعد المختار + البيانات + الإضافات + الدفع
+    const timeBar = el('div', 'bw-bar s2', '<span><span id="bwWhen"></span><small id="bwWho"></small></span>');
+    const backBtn = el('button', 'bw-link-btn'); backBtn.textContent = t('تغيير', 'Change'); timeBar.appendChild(backBtn);
+    next.after(timeBar);
+    const fields = ['bkName', 'bkEmail', 'bkPhone'].map(fieldOf);
+    timeBar.after(...fields);
+    fields.forEach(f => f.classList.add('s2'));
+    const extras = el('div', 'bw-extras s2');
+    const toggle = (label, cls, focusId) => { const b = el('button', 'bw-link-btn'); b.textContent = label; b.addEventListener('click', () => { form.classList.add(cls); b.hidden = true; $(focusId).focus(); }); extras.appendChild(b); return b; };
+    const promoBtn = toggle(t('عندك كود خصم؟', 'Have a promo code?'), 'promo-open', 'bkPromo');
+    toggle(t('إضافة ملاحظة', 'Add a note'), 'note-open', 'bkMessage');
+    fields[2].after(extras);
+    promoField.classList.add('s2'); msgField.classList.add('s2', 'note-field');
+    extras.after(promoField, msgField);
+    const err = el('p', 'bw-err s2'); err.setAttribute('role', 'alert');
+    if (sum) { sum.classList.add('s2'); msgField.after(sum, err); } else msgField.after(err);
+    const payTitle = form.querySelector('.pm-title'), payGroup = form.querySelector('.pm-group');
+    [payTitle, payGroup, submit].filter(Boolean).forEach(e => e.classList.add('s2'));
+    // طريقة دفع واحدة حالياً (البطاقة): لا حاجة لعرض الاختيار
+    if (!CLIQ_ON) [payTitle, payGroup].filter(Boolean).forEach(e => { e.hidden = true; });
+    const terms = submit.nextElementSibling; if (terms) terms.classList.add('s2');
+    const fine = el('p', 'bw-fine s2'); fine.textContent = t('بطاقة بنكية أو Apple Pay · إعادة الجدولة مجاناً حتى ٢٤ ساعة قبل الموعد', 'Card or Apple Pay · Free rescheduling up to 24 hours before');
+    submit.after(fine);
+
+    form.classList.add('bw-wiz');
+    const go = (n) => {
+      form.dataset.step = n; err.textContent = '';
+      const top = $('booking-form'); if (top.getBoundingClientRect().top < 0) top.scrollIntoView();
+    };
+    go(1);
+
+    const ready = () => (window.__slotMode === true ? !!window.__selectedSlot : $('bkDateTime').value !== '' && new Date($('bkDateTime').value) >= new Date(Date.now() + 24 * 3600e3));
+    next.addEventListener('click', () => {
+      if (!ready()) {
+        hint.style.color = 'var(--alert)';
+        hint.textContent = window.__slotMode === true ? t('اختر اليوم، ثم الوقت، ثم الأخصائي.', 'Choose a day, then a time, then a specialist.') : t('اختر موعداً بعد ٢٤ ساعة على الأقل من الآن.', 'Choose a time at least 24 hours from now.');
+        hint.scrollIntoView({ block: 'center' }); return;
+      }
+      const slot = window.__selectedSlot, when = new Date(slot ? slot.starts_at : $('bkDateTime').value);
+      $('bwWhen').textContent = when.toLocaleString(EN ? 'en-GB' : 'ar-JO', Object.assign({ weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }, window.__clientTz ? { timeZone: window.__clientTz } : {}));
+      const sp = slot && slot.specialists;
+      $('bwWho').textContent = sp ? (EN ? sp.full_name_en || sp.full_name : sp.full_name) : '';
+      if ($('bkPromo').value) { form.classList.add('promo-open'); promoBtn.hidden = true; }
+      go(2); $('bkName').focus({ preventScroll: true });
+    });
+    backBtn.addEventListener('click', () => go(1));
+    // Enter في الخطوة الأولى لا يرسل النموذج
+    form.addEventListener('submit', (e) => { if (form.dataset.step === '1') { e.preventDefault(); e.stopImmediatePropagation(); next.click(); } }, true);
+    // رسائل الخطأ تُكتب تحت الموعد: نُظهرها في الخطوة الثانية، ونعود للأولى إذا حُجز الموعد
+    new MutationObserver(() => {
+      if (form.dataset.step !== '2' || !String(hint.style.color).includes('alert')) return;
+      const msg = hint.textContent;
+      if (window.__slotMode === true && !window.__selectedSlot) { go(1); setTimeout(() => hint.scrollIntoView({ block: 'center' }), 50); } else err.textContent = msg;
+    }).observe(hint, { childList: true, characterData: true, subtree: true, attributes: true });
+
+    const label = () => {
+      const p = pkgs.find(x => x.name === sel.value);
+      $('bwPkName').textContent = EN ? (PKG_EN[sel.value] || sel.value) : sel.value;
+      if (!p) { $('bwPkSub').textContent = ''; return; }
+      const unit = EN ? (UNIT_EN[p.price_unit] || '') : p.price_unit;
+      const txt = '$' + Number(p.price) + (unit ? ' · ' + unit : '') + (cvTxt(Number(p.price)) ? ' · ' + cvTxt(Number(p.price)) : '');
+      if ($('bwPkSub').textContent !== txt) $('bwPkSub').textContent = txt;
+    };
+    label(); setInterval(label, 600);
+    sel.addEventListener('change', () => { form.classList.remove('pk-open'); pkBtn.textContent = t('تغيير', 'Change'); pkBtn.setAttribute('aria-expanded', 'false'); label(); });
+  })();
 
   /* ---------- كليك للأردن فقط (موقوف مؤقتاً: غيّر CLIQ_ENABLED إلى true لإعادته) ---------- */
-  const CLIQ_ENABLED = false;
   const cliqOpt = [...document.querySelectorAll('.pm-opt')].find(l => l.querySelector('input[value="cliq"]'));
   const phone = document.getElementById('bkPhone');
   function jordan() {
