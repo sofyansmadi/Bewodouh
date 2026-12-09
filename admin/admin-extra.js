@@ -97,18 +97,21 @@
   let CACHE = null, SESS = {};
   async function loadCore(force) {
     if (CACHE && !force && Date.now() - CACHE.t < 45000) return CACHE;
-    const [b, s, p, ss] = await Promise.all([
+    const [b, s, p, ss, fu] = await Promise.all([
       sb().from('bookings').select('*').order('created_at', { ascending: false }).limit(5000),
       sb().from('specialists').select('id, full_name, photo_url, timezone, is_published').limit(500),
       sb().from('packages').select('name, price'),
       sb().from('booking_sessions').select('*').order('seq', { ascending: true }).limit(20000),
+      sb().from('finance_settings').select('value').eq('key', 'free_sessions_unpaid').maybeSingle(),
     ]);
     if (b.error) throw b.error;
     const price = Object.fromEntries((p.data || []).map(x => [x.name, Number(x.price)]));
     const spec = Object.fromEntries((s.data || []).map(x => [x.id, x]));
     const amount = (bk) => (bk.final_price_usd != null ? Number(bk.final_price_usd) : (price[bk.package_name] || 0));
     const sessions = ss.data || []; SESS = {}; sessions.forEach(x => { (SESS[x.booking_id] = SESS[x.booking_id] || []).push(x); });
-    CACHE = { t: Date.now(), bookings: b.data || [], specialists: s.data || [], sessions, spec, price, amount };
+    // الاتفاق مع الأخصائيين: الجلسة المجانية بكود 100% بلا أجر (القيمة الافتراضية إلى أن يُغيَّر الإعداد)
+    const freeUnpaid = !(fu && fu.data && Number(fu.data.value) === 0);
+    CACHE = { t: Date.now(), bookings: b.data || [], specialists: s.data || [], sessions, spec, price, amount, freeUnpaid };
     return CACHE;
   }
   // حالة الجلسة المشتقة (من الدفع والموعد والنتيجة)
@@ -152,7 +155,8 @@
     const seen = {}; const out = [];
     rows.forEach(x => {
       const b = bk[x.booking_id], sid = x.specialist_id || b.specialist_id, k = sid + '|' + String(b.email).toLowerCase(); seen[k] = (seen[k] || 0) + 1;
-      out.push({ b, s: x, sid, first: seen[k] === 1, fee: seen[k] === 1 ? FEE_FIRST : FEE_NEXT, month: monthKey(x.done_at) });
+      const base = seen[k] === 1 ? FEE_FIRST : FEE_NEXT, free = b.payment_method === 'free', zero = free && core.freeUnpaid !== false;
+      out.push({ b, s: x, sid, first: seen[k] === 1, base, free, zero, fee: zero ? 0 : base, month: monthKey(x.done_at) });
     });
     return out;
   }
@@ -551,32 +555,46 @@
     if (!payMonth || !months.includes(payMonth)) payMonth = months[0];
     const payMap = Object.fromEntries(pay.map(p => [p.specialist_id + '|' + p.period.slice(0, 7), p]));
     const agg = {}; // specialist|month
-    fees.forEach(f => { const k = f.sid + '|' + f.month; const a = agg[k] = agg[k] || { sid: f.sid, month: f.month, completed: 0, noshow: 0, first: 0, later: 0, amount: 0 }; if (f.s.status === 'completed') a.completed++; else a.noshow++; f.first ? a.first++ : a.later++; a.amount += f.fee; });
+    fees.forEach(f => { const k = f.sid + '|' + f.month; const a = agg[k] = agg[k] || { sid: f.sid, month: f.month, completed: 0, noshow: 0, first: 0, later: 0, amount: 0, free: 0, wouldBe: 0, paidN: 0 }; if (f.s.status === 'completed') a.completed++; else a.noshow++; if (f.free) { a.free++; a.wouldBe += f.base; } if (!f.zero) { f.first ? a.first++ : a.later++; a.paidN++; } a.amount += f.fee; });
     const rows = Object.values(agg).filter(a => a.month === payMonth).sort((a, b) => b.amount - a.amount);
     const due = dueDate(payMonth), overdue = Date.now() > due.getTime();
     const unrec = {}; const bkP = Object.fromEntries(core.bookings.map(b => [b.id, b])); core.sessions.forEach(x => { const bb = bkP[x.booking_id]; if (bb && isActiveB(bb) && overdueS(x, 0) && (x.specialist_id || bb.specialist_id) && monthKey(x.scheduled_at) === payMonth) { const sid = x.specialist_id || bb.specialist_id; unrec[sid] = (unrec[sid] || 0) + 1; } });
     const totalDue = rows.reduce((s, r) => s + r.amount, 0), totalPaid = rows.reduce((s, r) => { const p = payMap[r.sid + '|' + r.month]; return s + (p ? Number(p.amount_usd) : 0); }, 0);
     // رصيد كل أخصائي عبر كل الأشهر
-    const life = {}; Object.values(agg).forEach(a => { const l = life[a.sid] = life[a.sid] || { earned: 0, paid: 0, sessions: 0 }; l.earned += a.amount; l.sessions += a.completed + a.noshow; });
+    const life = {}; Object.values(agg).forEach(a => { const l = life[a.sid] = life[a.sid] || { earned: 0, paid: 0, sessions: 0 }; l.earned += a.amount; l.sessions += a.paidN; });
     pay.forEach(p => { const l = life[p.specialist_id] = life[p.specialist_id] || { earned: 0, paid: 0, sessions: 0 }; l.paid += Number(p.amount_usd); });
+    const freeOn = core.freeUnpaid !== false, freeMonth = rows.reduce((s, r) => s + r.free, 0), wouldMonth = rows.reduce((s, r) => s + r.wouldBe, 0), freeAll = fees.filter(f => f.free).length;
     el.innerHTML = `
       <h2 class="section-title">مستحقات الأخصائيين</h2>
       <p class="section-sub">محسوبة تلقائياً من الجلسات المسجَّلة نتيجتها: <b>${FEE_FIRST}$</b> عن أول جلسة مكتملة مع كل مستفيد و<b>${FEE_NEXT}$</b> عن كل جلسة لاحقة مع المستفيد نفسه (غياب المراجع يُحتسب). تُدفع بحلول <b>اليوم ${DUE_DAY}</b> من الشهر التالي.</p>
+      <div class="kx-card" style="padding:14px 16px;"><div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap;">
+        <div style="flex:1; min-width:240px;"><b>الجلسات المجانية بكود خصم</b>
+          <div style="font-size:13.5px; margin-top:2px;">${freeOn ? 'الأخصائي <b>ما بياخد أجر</b> عن الجلسة المجانية (هيك متفقين معهم).' : 'الأخصائي <b>بياخد الأجر العادي</b> عن الجلسة المجانية.'}</div>
+          <div style="font-size:12.5px; color:var(--text-muted-light); margin-top:4px;">${monthLabel(payMonth)}: ${freeMonth} جلسة مجانية${freeOn && freeMonth ? ' — وفّرت ' + usd(wouldMonth) : ''} · كل الأشهر: ${freeAll}</div></div>
+        <button type="button" class="btn-secondary" id="pyFreeBtn" style="padding:9px 16px;">${freeOn ? 'احسب لهم أجراً عنها' : 'رجّعها بدون أجر'}</button></div></div>
       <div class="kx-bar"><select id="pyMonth">${months.map(m => `<option value="${m}"${m === payMonth ? ' selected' : ''}>${monthLabel(m)}</option>`).join('')}</select>
         <span style="font-size:13px;">موعد الدفع: <b>${due.toLocaleDateString(AR, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}</b>${overdue && totalPaid < totalDue ? ' <span style="color:var(--alert); font-weight:700;">— متأخر</span>' : ''}</span>
         <button type="button" class="btn-secondary" id="pyCsv" style="margin-inline-start:auto; padding:8px 16px;">تصدير CSV</button></div>
       <div class="kx-kpis"><div class="kx-kpi"><b>${usd(totalDue)}</b><span>مستحق عن ${monthLabel(payMonth)}</span></div><div class="kx-kpi"><b>${usd(totalPaid)}</b><span>مدفوع</span></div><div class="kx-kpi"><b style="color:${totalDue - totalPaid > 0 ? '#C0562E' : '#2E6B45'}">${usd(totalDue - totalPaid)}</b><span>متبقٍ</span></div><div class="kx-kpi"><b>${rows.length}</b><span>أخصائي لهم جلسات</span></div></div>
-      <div style="overflow-x:auto;"><table><thead><tr><th>الأخصائي</th><th>جلسات (تمت / غياب)</th><th>أولى × ${FEE_FIRST}$</th><th>لاحقة × ${FEE_NEXT}$</th><th>المستحق</th><th>الحالة</th><th></th></tr></thead>
+      <div style="overflow-x:auto;"><table><thead><tr><th>الأخصائي</th><th>جلسات (تمت / غياب)</th><th>أولى × ${FEE_FIRST}$</th><th>لاحقة × ${FEE_NEXT}$</th><th>مجانية</th><th>المستحق</th><th>الحالة</th><th></th></tr></thead>
       <tbody>${rows.length ? rows.map(r => { const sp = core.spec[r.sid] || { full_name: '—' }; const p = payMap[r.sid + '|' + r.month];
-        return `<tr><td>${esc(sp.full_name)}${unrec[r.sid] ? `<div style="font-size:11.5px; color:#C0562E;">⚠ ${unrec[r.sid]} جلسة بدون نتيجة (غير محتسبة)</div>` : ''}</td><td>${r.completed + r.noshow} <span style="color:var(--text-muted-light); font-size:12px;">(${r.completed} / ${r.noshow})</span></td><td>${r.first}</td><td>${r.later}</td><td><b>${usd(r.amount)}</b></td>
-          <td>${p ? `<span class="kx-st" style="--c:#2E6B45; --bg:#DCEFE3;">دُفع ${usd(p.amount_usd)}</span><div style="font-size:11.5px; color:var(--text-muted-light);">${fmtD(p.paid_at)}${p.method ? ' · ' + esc(p.method) : ''}${p.reference ? ' · ' + esc(p.reference) : ''}</div>` : `<span class="kx-st" style="--c:${overdue ? '#fff' : '#0F7C75'}; --bg:${overdue ? '#C0562E' : '#FFEDE5'};">${overdue ? 'متأخر' : 'مستحق'}</span>`}</td>
-          <td>${p ? `<button type="button" class="btn-secondary" data-unpay="${esc(p.id)}" style="padding:5px 12px; font-size:12px;">تراجع</button>` : `<button type="button" class="btn-primary" data-pay="${esc(r.sid)}|${r.month}|${r.amount}|${r.completed + r.noshow}" style="padding:6px 14px; font-size:12.5px; width:auto; margin:0;">تعليم كمدفوع</button>`}</td></tr>`; }).join('') : '<tr><td colspan="7">ما في جلسات محتسبة بهذا الشهر.</td></tr>'}</tbody></table></div>
+        return `<tr><td>${esc(sp.full_name)}${unrec[r.sid] ? `<div style="font-size:11.5px; color:#C0562E;">⚠ ${unrec[r.sid]} جلسة بدون نتيجة (غير محتسبة)</div>` : ''}</td><td>${r.completed + r.noshow} <span style="color:var(--text-muted-light); font-size:12px;">(${r.completed} / ${r.noshow})</span></td><td>${r.first}</td><td>${r.later}</td><td>${r.free ? r.free + (freeOn ? ' <span style="font-size:11.5px; color:var(--text-muted-light);">(بلا أجر)</span>' : '') : '—'}</td><td><b>${usd(r.amount)}</b></td>
+          <td>${p ? `<span class="kx-st" style="--c:#2E6B45; --bg:#DCEFE3;">دُفع ${usd(p.amount_usd)}</span><div style="font-size:11.5px; color:var(--text-muted-light);">${fmtD(p.paid_at)}${p.method ? ' · ' + esc(p.method) : ''}${p.reference ? ' · ' + esc(p.reference) : ''}</div>` : r.amount <= 0 ? '<span class="kx-st" style="--c:#2E6B45; --bg:#DCEFE3;">لا مستحق</span>' : `<span class="kx-st" style="--c:${overdue ? '#fff' : '#0F7C75'}; --bg:${overdue ? '#C0562E' : '#FFEDE5'};">${overdue ? 'متأخر' : 'مستحق'}</span>`}</td>
+          <td>${p ? `<button type="button" class="btn-secondary" data-unpay="${esc(p.id)}" style="padding:5px 12px; font-size:12px;">تراجع</button>` : r.amount <= 0 ? '<span style="color:var(--text-muted-light);">—</span>' : `<button type="button" class="btn-primary" data-pay="${esc(r.sid)}|${r.month}|${r.amount}|${r.paidN}" style="padding:6px 14px; font-size:12.5px; width:auto; margin:0;">تعليم كمدفوع</button>`}</td></tr>`; }).join('') : '<tr><td colspan="7">ما في جلسات محتسبة بهذا الشهر.</td></tr>'}</tbody></table></div>
       <h3 style="font-size:15px; margin:26px 0 10px;">رصيد كل أخصائي (كل الأشهر)</h3>
       <div style="overflow-x:auto;"><table><thead><tr><th>الأخصائي</th><th>جلسات محتسبة</th><th>إجمالي المستحق</th><th>إجمالي المدفوع</th><th>الرصيد</th></tr></thead>
       <tbody>${Object.entries(life).sort((a, b) => (b[1].earned - b[1].paid) - (a[1].earned - a[1].paid)).map(([sid, l]) => `<tr><td>${esc((core.spec[sid] || { full_name: '—' }).full_name)}</td><td>${l.sessions}</td><td>${usd(l.earned)}</td><td>${usd(l.paid)}</td><td><b style="color:${l.earned - l.paid > 0 ? '#C0562E' : '#2E6B45'}">${usd(l.earned - l.paid)}</b></td></tr>`).join('') || '<tr><td colspan="5">لا بيانات بعد.</td></tr>'}</tbody></table></div>
       <p class="section-sub" style="margin-top:14px;">الجلسة تُحتسب فقط بعد أن يسجّل الأخصائي (أو الأدمن) نتيجتها. راجع «متابعة الجلسات» للجلسات غير المسجَّلة قبل صرف المستحقات. هذا كشف تقديري يعتمد على عقد الأخصائي، وتأكد من تطابقه مع الاتفاقية والفواتير الفعلية.</p>`;
+    $('pyFreeBtn').addEventListener('click', async () => {
+      const next = freeOn ? 0 : 1;
+      if (!confirm(next === 0 ? 'سيُحسب للأخصائيين أجرهم العادي عن الجلسات المجانية بكود (من كل الأشهر)، وتظهر المبالغ بمستحقاتهم وببوابتهم. متابعة؟' : 'لن يُحسب أي أجر للأخصائيين عن الجلسات المجانية بكود (من كل الأشهر)، حسب الاتفاق معهم. متابعة؟')) return;
+      const by = (await sb().auth.getSession()).data.session?.user?.email || null;
+      const { error } = await sb().from('finance_settings').upsert([{ key: 'free_sessions_unpaid', value: next, updated_at: new Date().toISOString(), updated_by: by }], { onConflict: 'key' });
+      if (error) { console.error(error); alert('تعذّر الحفظ. هذا الإعداد للمدير العام فقط.'); return; }
+      CACHE = null; loadPayouts();
+    });
     $('pyMonth').addEventListener('change', (e) => { payMonth = e.target.value; loadPayouts(); });
-    $('pyCsv').addEventListener('click', () => downloadCsv('payouts-' + payMonth + '.csv', [['specialist', 'month', 'sessions_completed', 'no_show', 'first_x10', 'later_x15', 'due_usd', 'paid_usd', 'paid_at']].concat(rows.map(r => { const p = payMap[r.sid + '|' + r.month]; return [(core.spec[r.sid] || {}).full_name, r.month, r.completed, r.noshow, r.first, r.later, r.amount, p ? p.amount_usd : '', p ? p.paid_at : '']; }))));
+    $('pyCsv').addEventListener('click', () => downloadCsv('payouts-' + payMonth + '.csv', [['specialist', 'month', 'sessions_completed', 'no_show', 'first_x10', 'later_x15', 'free_sessions', 'due_usd', 'paid_usd', 'paid_at']].concat(rows.map(r => { const p = payMap[r.sid + '|' + r.month]; return [(core.spec[r.sid] || {}).full_name, r.month, r.completed, r.noshow, r.first, r.later, r.free, r.amount, p ? p.amount_usd : '', p ? p.paid_at : '']; }))));
     el.querySelectorAll('[data-pay]').forEach(btn => btn.addEventListener('click', () => {
       const [sid, month, amount, sessions] = btn.dataset.pay.split('|'); const sp = core.spec[sid] || { full_name: '' };
       const mm = modal(`<div class="hd"><h3>تعليم مدفوع: ${esc(sp.full_name)}</h3><button type="button" class="kx-x" aria-label="إغلاق">&times;</button></div>

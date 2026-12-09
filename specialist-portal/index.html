@@ -150,7 +150,7 @@ const FEE_FIRST = 10, FEE_NEXT = 15; // أتعاب الأخصائي حسب ال�
 const PKG_EN = { 'استشارة سريعة': 'Quick Consultation', 'باقة الانطلاقة': 'Launch Package', 'باقة المرافقة': 'Companion Package', 'دعم فوري': 'Immediate Support', 'ادعم بوضوح': 'Support Bewoduh' };
 const pkg = (n) => EN ? (PKG_EN[n] || n) : n;
 
-let SESSIONS = [], ROOMS_ON = false;
+let SESSIONS = [], ROOMS_ON = false, FREE_UNPAID = true;
 let ME = null, BOOKINGS = [], SLOTS = [], PROFILE = null, currentClient = null, AUTH_EMAIL = '';
 
 /* ---------- static chrome ---------- */
@@ -263,6 +263,8 @@ async function loadAll(){
   ]);
   SESSIONS = ss.data || [];
   try { const re = await sb.rpc('rooms_enabled'); ROOMS_ON = re.data === true; } catch (_) { ROOMS_ON = false; }
+  // الجلسة المجانية بكود 100% بلا أجر حسب الاتفاق (الإعداد يغيّره المدير العام)
+  try { const fu = await sb.rpc('free_sessions_unpaid'); if (typeof fu.data === 'boolean') FREE_UNPAID = fu.data; } catch (_) {}
   BOOKINGS = b.data || []; SLOTS = s.data || []; PROFILE = p.data || null;
   if (PROFILE && PROFILE.timezone && BWTZ.isValid(PROFILE.timezone)) SPTZ = PROFILE.timezone;
   try {
@@ -586,7 +588,7 @@ function renderOverview(){
   const byClient = {}; let earn = 0, earnMonth = 0;
   c.forEach(b => {
     const e = b.email.toLowerCase(); byClient[e] = (byClient[e] || 0) + 1;
-    const fee = byClient[e] === 1 ? FEE_FIRST : FEE_NEXT; earn += fee;
+    const fee = FREE_UNPAID && b.payment_method === 'free' ? 0 : (byClient[e] === 1 ? FEE_FIRST : FEE_NEXT); earn += fee;
     if (ym(new Date(b.preferred_datetime)) === ym(month)) earnMonth += fee;
   });
   const clients = Object.keys(byClient).length, returning = Object.values(byClient).filter(n => n > 1).length;
@@ -609,7 +611,7 @@ function renderOverview(){
     <div class="card"><h3 style="font-size:15px; margin-bottom:6px;">${t('الجلسات في آخر ٦ شهور', 'Sessions in the last 6 months')}</h3>
       <div class="bars">${months.map(m => `<div class="bar"><em>${m.n}</em><i style="height:${Math.round(m.n / max * 100)}%"></i><span>${esc(m.label)}</span></div>`).join('')}</div>
     </div>
-    <p class="muted" style="margin-top:14px;">${t(`الأتعاب تقديرية حسب العقد: ${FEE_FIRST}$ أول جلسة مع كل مراجع و${FEE_NEXT}$ لكل جلسة لاحقة، وتشمل غياب المراجع. الدفع الفعلي يتم بتاريخ الدفع الشهري وكشف الإدارة هو المرجع.`, `Fees are an estimate based on your agreement: $${FEE_FIRST} for the first session with each client and $${FEE_NEXT} for every later one, including client no-shows. Actual payment follows the monthly payment date and the team's statement is the reference.`)}</p>`;
+    <p class="muted" style="margin-top:14px;">${t(`الأتعاب تقديرية حسب العقد: ${FEE_FIRST}$ أول جلسة مع كل مراجع و${FEE_NEXT}$ لكل جلسة لاحقة، وتشمل غياب المراجع. الدفع الفعلي يتم بتاريخ الدفع الشهري وكشف الإدارة هو المرجع.${FREE_UNPAID ? ' الجلسات المجانية بكود خصم 100% لا أجر عنها حسب الاتفاق.' : ''}`, `Fees are an estimate based on your agreement: $${FEE_FIRST} for the first session with each client and $${FEE_NEXT} for every later one, including client no-shows. Actual payment follows the monthly payment date and the team's statement is the reference.${FREE_UNPAID ? ' Sessions booked with a 100% free code carry no fee, as agreed.' : ''}`)}</p>`;
   $('tab-overview').insertAdjacentHTML('beforeend', '<div id="myRatings"></div>'); loadMyRatings();
 }
 
