@@ -1069,6 +1069,16 @@ document.querySelectorAll('.admin-tab').forEach(tab => {
 });
 
 // ---------- Bookings table ----------
+// يعلّم الحجز مدفوعاً ومؤكداً (حتى لو كان ملغياً) ويعيد حجز الموعد؛ إذا أخذه غيره نسأل قبل المتابعة.
+async function adminConfirmBooking(id){
+  let { data, error } = await supabaseClient.rpc('admin_confirm_booking', { p_booking: id, p_force: false });
+  if (!error && data && data.ok === false && data.reason === 'slot_taken') {
+    if (!confirm('هذا الموعد حُجز لشخص آخر بعد إلغاء حجز العميل.\nإذا تابعت يُؤكَّد حجزه بدون موعد محجوز، وعليك ترتيب موعد بديل معه. متابعة؟')) return false;
+    ({ data, error } = await supabaseClient.rpc('admin_confirm_booking', { p_booking: id, p_force: true }));
+  }
+  if (error || !data || !data.ok) { console.error('admin_confirm_booking:', error, data); alert(/not_allowed/.test((error && error.message) || '') ? 'ليس لديك صلاحية الحجوزات.' : 'تعذّر تأكيد الحجز.'); return false; }
+  return true;
+}
 async function loadBookings(){
   const tbody = document.getElementById('bookingsTableBody');
   tbody.innerHTML = '<tr><td colspan="8">جارٍ التحميل...</td></tr>';
@@ -1108,6 +1118,8 @@ async function loadBookings(){
       ? '<span class="badge-yes" style="background:rgba(60,140,90,.14); color:#2E6B45;">مدفوع</span>'
       : (b.status === 'ملغى'
           ? '<span class="badge-yes" style="background:rgba(92,123,122,.14); color:#4A6B6C;">غير مدفوع (ملغى)</span>'
+            + '<div style="font-size:11.5px; margin-top:6px; direction:ltr; text-align:right;">' + esc(cliqRef(b.id)) + (usdOf(b) ? ' · ' + (Math.round(usdOf(b) * 0.709 * 100) / 100).toFixed(2) + ' JOD' : '') + '</div>'
+            + '<button type="button" class="btn-secondary" data-mark-paid-id="' + esc(b.id) + '" data-was-cancelled="1" style="margin-top:6px; padding:4px 10px; font-size:11.5px;">استلمت الدفع (كليك) — أكّد الحجز</button>'
           : (b.payment_method === 'cliq'
               ? '<span class="badge-yes" style="background:rgba(255,184,154,.2); color:#0F7C75;">كليك — ' + (b.cliq_reported_at ? 'العميل أبلغ بالتحويل، تحقق من البنك' : 'بانتظار التحويل') + '</span>'
                 + '<div style="font-size:11.5px; margin-top:6px; direction:ltr; text-align:right;">' + esc(cliqRef(b.id)) + (usdOf(b) ? ' · ' + (Math.round(usdOf(b) * 0.709 * 100) / 100).toFixed(2) + ' JOD' : '') + '</div>'
@@ -1127,18 +1139,38 @@ async function loadBookings(){
         </select>
       </td>
       <td>
-        <button class="icon-btn danger" title="حذف" data-delete-booking-id="${esc(b.id)}">
+        <button class="icon-btn danger" ${b.status === 'ملغى' && !(b.paid && b.payment_method !== 'free') ? 'title="حذف الحجز الملغي"' : 'disabled style="opacity:.3; cursor:not-allowed;" title="' + (b.status !== 'ملغى' ? 'ألغِ الحجز أولاً ثم احذفه' : 'حجز مدفوع بمبلغ حقيقي: لا يُحذف حفاظاً على سجل المحاسبة') + '"'} data-delete-booking-id="${esc(b.id)}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/></svg>
         </button>
       </td>
     </tr>`;
   }).join('');
 
+  // حذف دفعة واحدة: الملغاة غير المدفوعة التي لم يبلّغ أصحابها بتحويل كليك
+  let bulk = document.getElementById('bkBulk');
+  if (!bulk) { bulk = document.createElement('div'); bulk.id = 'bkBulk'; bulk.style.cssText = 'margin:0 0 12px;'; document.getElementById('tab-bookings').querySelector('table').insertAdjacentElement('beforebegin', bulk); }
+  const stale = data.filter(b => b.status === 'ملغى' && !b.paid && !b.cliq_reported_at);
+  bulk.innerHTML = stale.length ? '<button type="button" class="btn-secondary" id="bkBulkBtn" style="padding:8px 16px; font-size:13px;">حذف كل الملغاة غير المدفوعة (' + stale.length + ')</button>' : '';
+  if (stale.length) document.getElementById('bkBulkBtn').addEventListener('click', async () => {
+    if (!confirm('سيُحذف نهائياً ' + stale.length + ' حجز ملغي غير مدفوع (لم يبلّغ أصحابها بتحويل كليك).\nإن دفع أحدهم لاحقاً لن تستطيع تأكيد حجزه. متابعة؟')) return;
+    const { data: del, error: delErr } = await supabaseClient.from('bookings').delete().eq('status', 'ملغى').eq('paid', false).is('cliq_reported_at', null).select('id');
+    if (delErr) { console.error(delErr); alert('تعذّر الحذف: ' + delErr.message); } else alert('تم حذف ' + (del ? del.length : 0) + ' حجز.');
+    loadBookings();
+  });
   tbody.querySelectorAll('.status-select').forEach(sel => {
     sel.addEventListener('change', async () => {
-      // ممنوع تأكيد حجز غير مدفوع (القاعدة مفروضة أيضاً من قاعدة البيانات)
-      if (sel.dataset.paid !== '1' && (sel.value === 'مؤكّد' || sel.value === 'تم التواصل')) {
-        alert('هذا الحجز غير مدفوع. لا يمكن تأكيده ولا التواصل مع العميل قبل إتمام الدفع.');
+      // «مؤكّد» في أي وقت: إذا غير مدفوع نسأل هل وصل المبلغ (مثلاً كليك) ثم نعلّمه مدفوعاً ومؤكداً ونعيد حجز الموعد
+      if (sel.value === 'مؤكّد') {
+        const unpaid = sel.dataset.paid !== '1';
+        if (unpaid && !confirm('هذا الحجز غير مدفوع.\nهل استلمت المبلغ فعلاً (مثلاً حوالة كليك)؟\nسيُعلَّم مدفوعاً ومؤكداً، ويصل العميل الإشعار، ويُحجز له الموعد من جديد إن كان متاحاً.')) { sel.value = sel.dataset.prev; return; }
+        const r = await adminConfirmBooking(sel.dataset.bookingId);
+        if (!r) { sel.value = sel.dataset.prev; return; }
+        loadBookings();
+        return;
+      }
+      // ممنوع التواصل مع عميل غير مدفوع (القاعدة مفروضة أيضاً من قاعدة البيانات)
+      if (sel.dataset.paid !== '1' && sel.value === 'تم التواصل') {
+        alert('هذا الحجز غير مدفوع. اختر «مؤكّد» إذا استلمت المبلغ.');
         sel.value = sel.dataset.prev;
         return;
       }
@@ -1161,16 +1193,19 @@ async function loadBookings(){
   });
   tbody.querySelectorAll('[data-mark-paid-id]').forEach(btn => {
     btn.addEventListener('click', async () => {
-      if (!confirm('سيُعلَّم هذا الحجز كمدفوع، وسيصل العميل إيصال. تأكد أن المبلغ وصل فعلاً إلى حسابك (BEWODUH) وأن المرجع مطابق. متابعة؟')) return;
-      const { error: payError } = await supabaseClient.from('bookings').update({ paid: true }).eq('id', btn.dataset.markPaidId);
-      if (payError) { alert('تعذّر تعليم الحجز كمدفوع.'); console.error(payError); return; }
-      loadBookings();
+      const msg = btn.dataset.wasCancelled
+        ? 'هذا الحجز كان ملغياً. سيُعلَّم مدفوعاً ومؤكداً، ويصل العميل الإيصال والتأكيد، ويُحجز له الموعد من جديد إن كان متاحاً. تأكد أن المبلغ وصل فعلاً إلى حسابك وأن المرجع مطابق. متابعة؟'
+        : 'سيُعلَّم هذا الحجز كمدفوع ومؤكَّد، وسيصل العميل إيصال. تأكد أن المبلغ وصل فعلاً إلى حسابك (BEWODUH) وأن المرجع مطابق. متابعة؟';
+      if (!confirm(msg)) return;
+      if (await adminConfirmBooking(btn.dataset.markPaidId)) loadBookings();
     });
   });
   tbody.querySelectorAll('[data-delete-booking-id]').forEach(btn => {
     btn.addEventListener('click', async () => {
-      if (!confirm('تأكيد حذف هذا الحجز؟')) return;
-      await supabaseClient.from('bookings').delete().eq('id', btn.dataset.deleteBookingId);
+      if (btn.disabled) return;
+      if (!confirm('حذف هذا الحجز الملغي نهائياً؟ لا يمكن التراجع، وسيبقى أثره في سجل الأحداث فقط.')) return;
+      const { data: del, error: delErr } = await supabaseClient.from('bookings').delete().eq('id', btn.dataset.deleteBookingId).eq('status', 'ملغى').select('id');
+      if (delErr || !del || !del.length) { console.error('delete booking:', delErr); alert('تعذّر الحذف' + (delErr ? ': ' + delErr.message : '. ربما تغيّرت حالة الحجز، حدّث الصفحة.')); }
       loadBookings();
     });
   });
