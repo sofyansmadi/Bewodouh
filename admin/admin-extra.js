@@ -544,11 +544,24 @@
      3) مستحقات الأخصائيين
      ===================================================================== */
   let payMonth = '';
+  const PAY_METHOD_AR = { vodafone_cash: 'فودافون كاش', instapay: 'InstaPay', cliq: 'كليك', whish: 'ويش', omt: 'OMT', stc_pay: 'STC Pay', benefit_pay: 'BenefitPay', palpay: 'PalPay', jawwal_pay: 'جوال باي', sham_cash: 'شام كاش', bank: 'حساب بنكي', wise: 'Wise', western_union: 'ويسترن يونيون', other: 'أخرى' };
+  const PAY_COUNTRY_AR = { eg: 'مصر', jo: 'الأردن', lb: 'لبنان', sa: 'السعودية', tr: 'تركيا', sy: 'سوريا', ps: 'فلسطين', om: 'عُمان', ae: 'الإمارات', kw: 'الكويت', bh: 'البحرين', qa: 'قطر', iq: 'العراق', tn: 'تونس', dz: 'الجزائر', ma: 'المغرب', es: 'إسبانيا', it: 'إيطاليا', xx: 'دولة أخرى' };
+  const payText = (i) => i ? [PAY_METHOD_AR[i.method] || i.method, i.account, i.holder_name, i.provider].filter(Boolean).join(' · ') : '';
+  function payCell(i) {
+    if (!i) return '<span style="color:var(--alert); font-size:12.5px;">ما عبّاها</span>';
+    const fresh = Date.now() - new Date(i.updated_at).getTime() < 7 * 864e5;
+    return `<div style="font-size:12.5px; line-height:1.7; min-width:170px;"><b>${esc(PAY_METHOD_AR[i.method] || i.method)}</b> <span dir="ltr" style="unicode-bidi:isolate;">${esc(i.account)}</span>
+      <div>${esc(i.holder_name)}${i.provider ? ' · ' + esc(i.provider) : ''}</div>${i.note ? `<div style="color:var(--text-muted-light);">${esc(i.note)}</div>` : ''}
+      <div style="color:${fresh ? '#C0562E' : 'var(--text-muted-light)'}; font-size:11.5px;">آخر تعديل ${fmtD(i.updated_at)}${fresh ? ' — تأكد منها قبل التحويل' : ''}</div>
+      <button type="button" class="btn-secondary" data-copy="${esc(i.account)}" style="padding:2px 10px; font-size:11.5px;">نسخ الرقم</button></div>`;
+  }
+  // الأرقام تُكتب كنص حتى لا يحذف Excel الصفر الأول، وما يبدأ بـ = + - @ لا يُنفَّذ كمعادلة
+  const csvSafe = (v) => { const x = String(v ?? ''); return /^\d+$/.test(x) ? '="' + x + '"' : /^[=+\-@\t\r]/.test(x) ? "'" + x : x; };
   async function loadPayouts() {
     const el = $('tab-payouts');
     el.innerHTML = '<h2 class="section-title">مستحقات الأخصائيين</h2><p class="section-sub">جارٍ التحميل...</p>';
-    let core, pay;
-    try { core = await loadCore(true); const r = await sb().from('specialist_payouts').select('*'); if (r.error) throw r.error; pay = r.data || []; }
+    let core, pay, info, team;
+    try { core = await loadCore(true); const [r, i, sp] = await Promise.all([sb().from('specialist_payouts').select('*'), sb().from('specialist_payout_info').select('*'), sb().from('specialists').select('id, full_name, country_code, is_published')]); for (const x of [r, i, sp]) if (x.error) throw x.error; pay = r.data || []; info = Object.fromEntries((i.data || []).map(x => [x.specialist_id, x])); team = sp.data || []; }
     catch (e) { el.innerHTML = '<h2 class="section-title">مستحقات الأخصائيين</h2><p class="section-sub">تعذّر التحميل.</p>'; console.error(e); return; }
     const fees = computeFees(core);
     const months = [...new Set(fees.map(f => f.month).concat(monthKey(new Date().toISOString())))].sort().reverse();
@@ -576,14 +589,21 @@
         <span style="font-size:13px;">موعد الدفع: <b>${due.toLocaleDateString(AR, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}</b>${overdue && totalPaid < totalDue ? ' <span style="color:var(--alert); font-weight:700;">— متأخر</span>' : ''}</span>
         <button type="button" class="btn-secondary" id="pyCsv" style="margin-inline-start:auto; padding:8px 16px;">تصدير CSV</button></div>
       <div class="kx-kpis"><div class="kx-kpi"><b>${usd(totalDue)}</b><span>مستحق عن ${monthLabel(payMonth)}</span></div><div class="kx-kpi"><b>${usd(totalPaid)}</b><span>مدفوع</span></div><div class="kx-kpi"><b style="color:${totalDue - totalPaid > 0 ? '#C0562E' : '#2E6B45'}">${usd(totalDue - totalPaid)}</b><span>متبقٍ</span></div><div class="kx-kpi"><b>${rows.length}</b><span>أخصائي لهم جلسات</span></div></div>
-      <div style="overflow-x:auto;"><table><thead><tr><th>الأخصائي</th><th>جلسات (تمت / غياب)</th><th>أولى × ${FEE_FIRST}$</th><th>لاحقة × ${FEE_NEXT}$</th><th>مجانية</th><th>المستحق</th><th>الحالة</th><th></th></tr></thead>
+      <div style="overflow-x:auto;"><table><thead><tr><th>الأخصائي</th><th>جلسات (تمت / غياب)</th><th>أولى × ${FEE_FIRST}$</th><th>لاحقة × ${FEE_NEXT}$</th><th>مجانية</th><th>المستحق</th><th>التحويل إلى</th><th>الحالة</th><th></th></tr></thead>
       <tbody>${rows.length ? rows.map(r => { const sp = core.spec[r.sid] || { full_name: '—' }; const p = payMap[r.sid + '|' + r.month];
-        return `<tr><td>${esc(sp.full_name)}${unrec[r.sid] ? `<div style="font-size:11.5px; color:#C0562E;">⚠ ${unrec[r.sid]} جلسة بدون نتيجة (غير محتسبة)</div>` : ''}</td><td>${r.completed + r.noshow} <span style="color:var(--text-muted-light); font-size:12px;">(${r.completed} / ${r.noshow})</span></td><td>${r.first}</td><td>${r.later}</td><td>${r.free ? r.free + (freeOn ? ' <span style="font-size:11.5px; color:var(--text-muted-light);">(بلا أجر)</span>' : '') : '—'}</td><td><b>${usd(r.amount)}</b></td>
+        return `<tr><td>${esc(sp.full_name)}${unrec[r.sid] ? `<div style="font-size:11.5px; color:#C0562E;">⚠ ${unrec[r.sid]} جلسة بدون نتيجة (غير محتسبة)</div>` : ''}</td><td>${r.completed + r.noshow} <span style="color:var(--text-muted-light); font-size:12px;">(${r.completed} / ${r.noshow})</span></td><td>${r.first}</td><td>${r.later}</td><td>${r.free ? r.free + (freeOn ? ' <span style="font-size:11.5px; color:var(--text-muted-light);">(بلا أجر)</span>' : '') : '—'}</td><td><b>${usd(r.amount)}</b></td><td>${payCell(info[r.sid])}</td>
           <td>${p ? `<span class="kx-st" style="--c:#2E6B45; --bg:#DCEFE3;">دُفع ${usd(p.amount_usd)}</span><div style="font-size:11.5px; color:var(--text-muted-light);">${fmtD(p.paid_at)}${p.method ? ' · ' + esc(p.method) : ''}${p.reference ? ' · ' + esc(p.reference) : ''}</div>` : r.amount <= 0 ? '<span class="kx-st" style="--c:#2E6B45; --bg:#DCEFE3;">لا مستحق</span>' : `<span class="kx-st" style="--c:${overdue ? '#fff' : '#0F7C75'}; --bg:${overdue ? '#C0562E' : '#FFEDE5'};">${overdue ? 'متأخر' : 'مستحق'}</span>`}</td>
-          <td>${p ? `<button type="button" class="btn-secondary" data-unpay="${esc(p.id)}" style="padding:5px 12px; font-size:12px;">تراجع</button>` : r.amount <= 0 ? '<span style="color:var(--text-muted-light);">—</span>' : `<button type="button" class="btn-primary" data-pay="${esc(r.sid)}|${r.month}|${r.amount}|${r.paidN}" style="padding:6px 14px; font-size:12.5px; width:auto; margin:0;">تعليم كمدفوع</button>`}</td></tr>`; }).join('') : '<tr><td colspan="7">ما في جلسات محتسبة بهذا الشهر.</td></tr>'}</tbody></table></div>
+          <td>${p ? `<button type="button" class="btn-secondary" data-unpay="${esc(p.id)}" style="padding:5px 12px; font-size:12px;">تراجع</button>` : r.amount <= 0 ? '<span style="color:var(--text-muted-light);">—</span>' : `<button type="button" class="btn-primary" data-pay="${esc(r.sid)}|${r.month}|${r.amount}|${r.paidN}" style="padding:6px 14px; font-size:12.5px; width:auto; margin:0;">تعليم كمدفوع</button>`}</td></tr>`; }).join('') : '<tr><td colspan="9">ما في جلسات محتسبة بهذا الشهر.</td></tr>'}</tbody></table></div>
       <h3 style="font-size:15px; margin:26px 0 10px;">رصيد كل أخصائي (كل الأشهر)</h3>
       <div style="overflow-x:auto;"><table><thead><tr><th>الأخصائي</th><th>جلسات محتسبة</th><th>إجمالي المستحق</th><th>إجمالي المدفوع</th><th>الرصيد</th></tr></thead>
       <tbody>${Object.entries(life).sort((a, b) => (b[1].earned - b[1].paid) - (a[1].earned - a[1].paid)).map(([sid, l]) => `<tr><td>${esc((core.spec[sid] || { full_name: '—' }).full_name)}</td><td>${l.sessions}</td><td>${usd(l.earned)}</td><td>${usd(l.paid)}</td><td><b style="color:${l.earned - l.paid > 0 ? '#C0562E' : '#2E6B45'}">${usd(l.earned - l.paid)}</b></td></tr>`).join('') || '<tr><td colspan="5">لا بيانات بعد.</td></tr>'}</tbody></table></div>
+      <h3 style="font-size:15px; margin:26px 0 6px;">معلومات التحويل لكل أخصائي</h3>
+      <p class="section-sub">${team.filter(x => x.is_published && info[x.id]).length} من ${team.filter(x => x.is_published).length} عبّوها. كل أخصائي يعبّيها من بوابة الأخصائيين ← «ملفي وبياناتي».</p>
+      <div class="kx-bar"><select id="pyCountry"><option value="all">كل الدول</option>${[...new Set(team.filter(x => x.is_published).map(x => x.country_code || 'xx'))].sort().map(c => `<option value="${esc(c)}">${esc(PAY_COUNTRY_AR[c] || c)} (${team.filter(x => x.is_published && (x.country_code || 'xx') === c).length})</option>`).join('')}</select>
+        <select id="pyFilled"><option value="all">الكل</option><option value="yes">عبّاها</option><option value="no">ما عبّاها</option></select>
+        <button type="button" class="btn-secondary" id="pyInfoCsv" style="margin-inline-start:auto; padding:8px 16px;">تصدير معلومات التحويل</button></div>
+      <div style="overflow-x:auto;"><table><thead><tr><th>الأخصائي</th><th>الدولة</th><th>التحويل إلى</th></tr></thead>
+      <tbody id="pyInfoRows">${team.filter(x => x.is_published).sort((a, b) => (info[b.id] ? 1 : 0) - (info[a.id] ? 1 : 0) || String(a.country_code).localeCompare(String(b.country_code))).map(x => `<tr data-cc="${esc(x.country_code || 'xx')}" data-filled="${info[x.id] ? 'yes' : 'no'}"><td>${esc(x.full_name)}</td><td>${esc(PAY_COUNTRY_AR[(info[x.id] || {}).country_code || x.country_code] || x.country_code || '—')}</td><td>${payCell(info[x.id])}</td></tr>`).join('')}</tbody></table></div>
       <p class="section-sub" style="margin-top:14px;">الجلسة تُحتسب فقط بعد أن يسجّل الأخصائي (أو الأدمن) نتيجتها. راجع «متابعة الجلسات» للجلسات غير المسجَّلة قبل صرف المستحقات. هذا كشف تقديري يعتمد على عقد الأخصائي، وتأكد من تطابقه مع الاتفاقية والفواتير الفعلية.</p>`;
     $('pyFreeBtn').addEventListener('click', async () => {
       const next = freeOn ? 0 : 1;
@@ -593,6 +613,10 @@
       if (error) { console.error(error); alert('تعذّر الحفظ. هذا الإعداد للمدير العام فقط.'); return; }
       CACHE = null; loadPayouts();
     });
+    el.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', async () => { try { await navigator.clipboard.writeText(btn.dataset.copy); btn.textContent = 'تم النسخ ✓'; } catch (e) { alert(btn.dataset.copy); } }));
+    const filterInfo = () => { const c = $('pyCountry').value, f = $('pyFilled').value; el.querySelectorAll('#pyInfoRows tr').forEach(tr => { tr.style.display = (c === 'all' || tr.dataset.cc === c) && (f === 'all' || tr.dataset.filled === f) ? '' : 'none'; }); };
+    $('pyCountry').addEventListener('change', filterInfo); $('pyFilled').addEventListener('change', filterInfo);
+    $('pyInfoCsv').addEventListener('click', () => downloadCsv('payout-details.csv', [['specialist', 'country', 'method', 'account', 'holder', 'bank', 'note', 'updated_at']].concat(team.filter(x => x.is_published).map(x => { const i = info[x.id] || {}; return [x.full_name, i.country_code || x.country_code, PAY_METHOD_AR[i.method] || '', i.account, i.holder_name, i.provider, i.note, i.updated_at].map(csvSafe); }))));
     $('pyMonth').addEventListener('change', (e) => { payMonth = e.target.value; loadPayouts(); });
     $('pyCsv').addEventListener('click', () => downloadCsv('payouts-' + payMonth + '.csv', [['specialist', 'month', 'sessions_completed', 'no_show', 'first_x10', 'later_x15', 'free_sessions', 'due_usd', 'paid_usd', 'paid_at']].concat(rows.map(r => { const p = payMap[r.sid + '|' + r.month]; return [(core.spec[r.sid] || {}).full_name, r.month, r.completed, r.noshow, r.first, r.later, r.free, r.amount, p ? p.amount_usd : '', p ? p.paid_at : '']; }))));
     el.querySelectorAll('[data-pay]').forEach(btn => btn.addEventListener('click', () => {
@@ -600,9 +624,11 @@
       const mm = modal(`<div class="hd"><h3>تعليم مدفوع: ${esc(sp.full_name)}</h3><button type="button" class="kx-x" aria-label="إغلاق">&times;</button></div>
         <p style="font-size:13.5px;">${monthLabel(month)} · ${sessions} جلسة · المستحق ${usd(amount)}</p>
         <div class="field"><label>المبلغ المدفوع فعلياً (دولار)</label><input type="number" id="pyAmt" step="0.01" min="0" value="${amount}"></div>
-        <div class="field"><label>طريقة الدفع</label><input type="text" id="pyMethod" placeholder="تحويل بنكي / Wise / PayPal ..."></div>
+        <div class="field"><label>حوّل إلى</label>${payCell(info[sid])}</div>
+        <div class="field"><label>طريقة الدفع</label><input type="text" id="pyMethod" value="${esc(info[sid] ? PAY_METHOD_AR[info[sid].method] || '' : '')}" placeholder="كليك / فودافون كاش / Wise ..."></div>
         <div class="field"><label>مرجع التحويل (اختياري)</label><input type="text" id="pyRef"></div>
         <button type="button" class="btn-primary" id="pyOk" style="width:auto;">حفظ</button> <span id="pyMsg" style="font-size:13px; color:var(--alert);"></span>`);
+      mm.el.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'تم النسخ ✓'; } catch (e) { alert(b.dataset.copy); } }));
       mm.el.querySelector('#pyOk').addEventListener('click', async () => {
         const amt = parseFloat(mm.el.querySelector('#pyAmt').value);
         if (!(amt >= 0)) { mm.el.querySelector('#pyMsg').textContent = 'المبلغ غير صالح.'; return; }

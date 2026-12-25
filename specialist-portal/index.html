@@ -253,6 +253,81 @@ function renderTzBanner(force){
   });
 }
 
+/* ---------- طريقة استلام الأتعاب (خاصة: يراها صاحبها والإدارة المالية فقط) ---------- */
+let PAYOUT = null;
+const PAY_METHODS = {
+  vodafone_cash: [t('فودافون كاش', 'Vodafone Cash'), t('رقم المحفظة (يبدأ بـ 01)', 'Wallet number (starts with 01)')],
+  instapay: ['InstaPay', t('عنوان إنستاباي أو رقم الموبايل', 'InstaPay address or mobile number')],
+  cliq: [t('كليك', 'CliQ'), t('الاسم المستعار أو رقم الموبايل المربوط بكليك', 'CliQ alias or linked mobile number')],
+  whish: [t('ويش', 'Whish Money'), t('رقم الموبايل المسجّل بويش (مع رمز الدولة)', 'Whish mobile number (with country code)')],
+  omt: ['OMT', t('رقم الموبايل والمدينة', 'Mobile number and city')],
+  stc_pay: ['STC Pay', t('رقم الموبايل المسجّل', 'Registered mobile number')],
+  benefit_pay: ['BenefitPay', t('رقم الموبايل أو IBAN', 'Mobile number or IBAN')],
+  palpay: ['PalPay', t('رقم المحفظة', 'Wallet number')],
+  jawwal_pay: [t('جوال باي', 'Jawwal Pay'), t('رقم المحفظة', 'Wallet number')],
+  sham_cash: [t('شام كاش', 'Sham Cash'), t('رقم الحساب أو المحفظة', 'Account or wallet number')],
+  bank: [t('حساب بنكي', 'Bank account'), 'IBAN'],
+  wise: ['Wise', t('البريد المسجّل في Wise', 'Email registered with Wise')],
+  western_union: [t('ويسترن يونيون', 'Western Union'), t('رقم الموبايل والمدينة', 'Mobile number and city')],
+  other: [t('طريقة أخرى', 'Other method'), t('اكتب الرقم أو التفاصيل', 'Number or details')],
+};
+const PAY_COUNTRIES = {
+  eg: ['مصر', 'Egypt', ['vodafone_cash', 'instapay', 'bank']], jo: ['الأردن', 'Jordan', ['cliq', 'bank']], lb: ['لبنان', 'Lebanon', ['whish', 'omt', 'bank']],
+  sa: ['السعودية', 'Saudi Arabia', ['bank', 'stc_pay']], tr: ['تركيا', 'Turkey', ['bank', 'wise']], sy: ['سوريا', 'Syria', ['sham_cash', 'western_union']],
+  ps: ['فلسطين', 'Palestine', ['bank', 'palpay', 'jawwal_pay']], om: ['عُمان', 'Oman', ['bank']], ae: ['الإمارات', 'UAE', ['bank', 'wise']], kw: ['الكويت', 'Kuwait', ['bank']],
+  bh: ['البحرين', 'Bahrain', ['benefit_pay', 'bank']], qa: ['قطر', 'Qatar', ['bank']], iq: ['العراق', 'Iraq', ['bank', 'western_union']], tn: ['تونس', 'Tunisia', ['bank', 'western_union']],
+  dz: ['الجزائر', 'Algeria', ['western_union', 'bank']], ma: ['المغرب', 'Morocco', ['bank', 'western_union']], es: ['إسبانيا', 'Spain', ['bank', 'wise']], it: ['إيطاليا', 'Italy', ['bank', 'wise']],
+  xx: ['دولة أخرى', 'Other country', ['bank', 'wise', 'western_union']],
+};
+function payCardHtml(){
+  const cc = (PAYOUT && PAYOUT.country_code) || (PROFILE && PROFILE.country_code) || '';
+  const sel = PAY_COUNTRIES[cc] ? cc : (cc ? 'xx' : '');
+  const p = PAYOUT || {};
+  return `<form class="card section-gap" id="payForm">
+      <h3 style="font-size:16px; margin-bottom:6px;">${t('طريقة استلام الأتعاب', 'How you want to receive your fees')}</h3>
+      <p class="muted" style="margin-bottom:14px; line-height:1.8;">${t('هذه المعلومات خاصة: لا تظهر في صفحتك، ولا يراها غير الإدارة المالية. لا تكتب أي كلمة سر أو رمز تحقق أو رقم بطاقة.', 'This is private: it does not appear on your page and only the finance team sees it. Never enter a password, a verification code or a card number.')}</p>
+      <div class="grid2">
+        <div class="field"><label for="payCountry">${t('الدولة التي تستلم فيها', 'Country where you receive')}</label><select id="payCountry" class="inp" required><option value="">${t('اختر', 'Choose')}</option>${Object.entries(PAY_COUNTRIES).map(([k, v]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(EN ? v[1] : v[0])}</option>`).join('')}</select></div>
+        <div class="field"><label for="payMethod">${t('طريقة التحويل', 'Transfer method')}</label><select id="payMethod" class="inp" required></select></div>
+      </div>
+      <div class="field"><label for="payAccount" id="payAccountLabel"></label><input id="payAccount" required minlength="3" maxlength="80" dir="ltr" autocomplete="off" value="${esc(p.account || '')}"></div>
+      <div class="field"><label for="payHolder">${t('اسم صاحب الحساب أو المحفظة كما هو مسجّل', 'Account or wallet holder name, as registered')}</label><input id="payHolder" required minlength="3" maxlength="120" value="${esc(p.holder_name || '')}"></div>
+      <div class="field"><label for="payProvider">${t('اسم البنك (للحساب البنكي أو كليك)', 'Bank name (for bank accounts or CliQ)')}</label><input id="payProvider" maxlength="120" value="${esc(p.provider || '')}"></div>
+      <div class="field"><label for="payNote">${t('ملاحظة (اختياري)', 'Note (optional)')}</label><input id="payNote" maxlength="300" value="${esc(p.note || '')}"></div>
+      <button class="btn" type="submit">${t('حفظ طريقة الاستلام', 'Save payout details')}</button><div class="msg" id="payMsg"></div>
+    </form>`;
+}
+function wirePayCard(){
+  const country = $('payCountry'), method = $('payMethod');
+  const label = () => { const m = PAY_METHODS[method.value]; $('payAccountLabel').textContent = m ? m[1] : t('رقم الحساب أو المحفظة', 'Account or wallet number'); $('payProvider').required = method.value === 'bank'; };
+  const fill = () => {
+    const c = PAY_COUNTRIES[country.value], keys = c ? [...c[2], 'other'] : [];
+    const keep = PAYOUT && keys.includes(PAYOUT.method) ? PAYOUT.method : keys[0];
+    method.innerHTML = keys.map(k => `<option value="${k}"${k === keep ? ' selected' : ''}>${esc(PAY_METHODS[k][0])}</option>`).join('');
+    label();
+  };
+  country.addEventListener('change', fill); method.addEventListener('change', label); fill();
+  $('payForm').addEventListener('submit', async (e) => {
+    e.preventDefault(); const msg = $('payMsg'), btn = e.target.querySelector('button[type=submit]'); msg.className = 'msg'; msg.textContent = '';
+    const row = { specialist_id: ME.id, country_code: country.value, method: method.value, account: $('payAccount').value.trim(), holder_name: $('payHolder').value.trim(), provider: $('payProvider').value.trim() || null, note: $('payNote').value.trim() || null };
+    btn.disabled = true;
+    const { error } = await sb.from('specialist_payout_info').upsert(row, { onConflict: 'specialist_id' });
+    btn.disabled = false;
+    if (error) { console.error(error); msg.className = 'msg err'; msg.textContent = t('تعذّر الحفظ. تأكد من تعبئة الحقول.', 'Could not save. Please check the fields.'); return; }
+    PAYOUT = row; renderPayBanner(); msg.className = 'msg ok'; msg.textContent = t('تم الحفظ. ستُحوّل أتعابك على هذه المعلومات.', 'Saved. Your fees will be sent using these details.');
+  });
+}
+// تذكير أعلى البوابة لمن لم يعبّئ طريقة الاستلام
+function renderPayBanner(){
+  let box = $('payBanner');
+  if (!box) { box = document.createElement('div'); box.id = 'payBanner'; $('tzBanner').insertAdjacentElement('afterend', box); }
+  if (PAYOUT !== null) { box.innerHTML = ''; return; }
+  box.innerHTML = `<div class="card" style="margin-top:12px; border-color:#FFB89A;"><b>${t('💳 أضف طريقة استلام أتعابك', '💳 Add how you want to receive your fees')}</b>
+    <p class="muted" style="margin:6px 0 10px; line-height:1.8;">${t('حتى نحوّل لك أتعابك نحتاج معلومات التحويل. تأخذ أقل من دقيقة.', 'We need your transfer details to pay you. It takes under a minute.')}</p>
+    <button class="btn" type="button" id="payGo">${t('أضفها الآن', 'Add it now')}</button></div>`;
+  $('payGo').addEventListener('click', () => { openTab('profile'); $('payForm').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+}
+
 /* ---------- data ---------- */
 async function loadAll(){
   const [b, s, p, ss] = await Promise.all([
@@ -262,6 +337,7 @@ async function loadAll(){
     sb.from('booking_sessions').select('*').eq('specialist_id', ME.id).order('seq', { ascending: true }).limit(3000),
   ]);
   SESSIONS = ss.data || [];
+  { const pi = await sb.from('specialist_payout_info').select('*').eq('specialist_id', ME.id).maybeSingle(); PAYOUT = pi.error ? undefined : pi.data; }
   try { const re = await sb.rpc('rooms_enabled'); ROOMS_ON = re.data === true; } catch (_) { ROOMS_ON = false; }
   // الجلسة المجانية بكود 100% بلا أجر حسب الاتفاق (الإعداد يغيّره المدير العام)
   try { const fu = await sb.rpc('free_sessions_unpaid'); if (typeof fu.data === 'boolean') FREE_UNPAID = fu.data; } catch (_) {}
@@ -273,6 +349,7 @@ async function loadAll(){
     const ct = document.querySelector('#tabs [data-tab="chat"]'); if (ct) ct.classList.toggle('hidden', !showChat);
   } catch (_) {}
   if (b.error) console.error('bookings:', b.error);
+  renderPayBanner();
 }
 const now = () => Date.now();
 const isCancelled = (b) => b.status === 'ملغى';
@@ -836,6 +913,7 @@ function renderProfile(){
       <div class="field"><label for="pfBioEn">${t('النبذة بالإنجليزي', 'About you in English')}</label><textarea id="pfBioEn" maxlength="4000" dir="ltr" style="min-height:180px;">${esc(p.bio_en || '')}</textarea></div>
       <button class="btn" type="submit">${t('حفظ التغييرات', 'Save changes')}</button><div class="msg" id="pfMsg"></div>
     </form>
+    ${payCardHtml()}
     <form class="card section-gap" id="pwForm">
       <h3 style="font-size:16px; margin-bottom:6px;">${t('حسابي', 'My account')}</h3>
       <p class="muted" style="margin-bottom:14px;">${t('بريد الدخول (لا يتغيّر من هنا):', 'Sign-in email (cannot be changed here):')} <b dir="ltr">${esc(AUTH_EMAIL)}</b></p>
@@ -875,6 +953,7 @@ function renderProfile(){
     PROFILE = { ...PROFILE, ...payload }; ME.full_name = payload.full_name; setHello();
     msg.className = 'msg ok'; msg.textContent = t('تم الحفظ. التغييرات ظاهرة الآن في صفحتك.', 'Saved. Your changes are now live on your page.');
   });
+  wirePayCard();
   $('pwForm').addEventListener('submit', async (e) => {
     e.preventDefault(); const msg = $('pwMsg'); msg.className = 'msg'; msg.textContent = '';
     const a = $('pwNew').value, b = $('pwNew2').value;
