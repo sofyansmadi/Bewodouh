@@ -122,7 +122,7 @@
     <div style="margin-bottom:18px;"><h1 class="kufi" style="font-size:22px;" id="hello"></h1><div class="muted" id="helloSub"></div><div id="tzBanner"></div></div>
     <nav class="tabs" id="tabs"></nav>
     <div id="tab-overview"></div><div id="tab-upcoming" class="hidden"></div><div id="tab-schedule" class="hidden"></div><div id="tab-chat" class="hidden"></div>
-    <div id="tab-past" class="hidden"></div><div id="tab-cancelled" class="hidden"></div><div id="tab-clients" class="hidden"></div><div id="tab-profile" class="hidden"></div>
+    <div id="tab-past" class="hidden"></div><div id="tab-cancelled" class="hidden"></div><div id="tab-clients" class="hidden"></div><div id="tab-profile" class="hidden"></div><div id="tab-support" class="hidden"></div>
   </section>
 </main>
 
@@ -178,8 +178,8 @@ $('unlinkedView').innerHTML = `
   <p style="margin:0 0 14px; line-height:1.9;">${t('إن كنت قدّمت طلب الانضمام ببريد آخر فاخرج وادخل بذلك البريد. وإن كان هذا هو بريدك الصحيح فأرسل لنا رسالة واحدة وسنربط حسابك بملفك خلال وقت قصير.', 'If you applied with another email, sign out and sign in with that one. If this is the right email, send us one message and we will link your account to your profile shortly.')}</p>
   <a class="btn full" id="unlinkedWa" target="_blank" rel="noopener" style="display:block; text-align:center; text-decoration:none; margin-bottom:10px;">${t('راسلنا على واتساب', 'Message us on WhatsApp')} ${'+44 7832 339216'}</a>
   <button class="btn2 full" id="unlinkedLogout" type="button">${t('تسجيل الخروج', 'Sign out')}</button>`;
-const TABS = [['overview', t('نظرة عامة', 'Overview')], ['upcoming', t('القادمة والجارية', 'Upcoming & ongoing')], ['schedule', t('جدولي المتاح', 'My availability')], ['chat', t('المحادثات', 'Chats')], ['past', t('الجلسات السابقة', 'Past sessions')], ['cancelled', t('الملغاة', 'Cancelled')], ['clients', t('ملفات المراجعين', 'Client files')], ['profile', t('ملفي وبياناتي', 'My profile & details')]];
-$('tabs').innerHTML = TABS.map(([k, l], i) => `<button class="tab${i ? '' : ' active'}" data-tab="${k}">${l}${k === 'upcoming' ? ' <span class="count" id="cUpcoming">0</span>' : ''}${k === 'chat' ? ' <span class="count hidden" id="cChat">0</span>' : ''}</button>`).join('');
+const TABS = [['overview', t('نظرة عامة', 'Overview')], ['upcoming', t('القادمة والجارية', 'Upcoming & ongoing')], ['schedule', t('جدولي المتاح', 'My availability')], ['chat', t('المحادثات', 'Chats')], ['past', t('الجلسات السابقة', 'Past sessions')], ['cancelled', t('الملغاة', 'Cancelled')], ['clients', t('ملفات المراجعين', 'Client files')], ['profile', t('ملفي وبياناتي', 'My profile & details')], ['support', t('الدعم', 'Support')]];
+$('tabs').innerHTML = TABS.map(([k, l], i) => `<button class="tab${i ? '' : ' active'}" data-tab="${k}">${l}${k === 'upcoming' ? ' <span class="count" id="cUpcoming">0</span>' : ''}${k === 'chat' ? ' <span class="count hidden" id="cChat">0</span>' : ''}${k === 'support' ? ' <span class="count hidden" id="cSupport">0</span>' : ''}</button>`).join('');
 
 /* ---------- auth ---------- */
 function show(view){ ['loginView','unlinkedView','portalView'].forEach(v => $(v).classList.toggle('hidden', v !== view)); $('logoutBtn').classList.toggle('hidden', view === 'loginView'); }
@@ -255,61 +255,65 @@ function renderTzBanner(force){
 
 /* ---------- طريقة استلام الأتعاب (خاصة: يراها صاحبها والإدارة المالية فقط) ---------- */
 let PAYOUT = null;
-const PAY_METHODS = {
-  vodafone_cash: [t('فودافون كاش', 'Vodafone Cash'), t('رقم المحفظة (يبدأ بـ 01)', 'Wallet number (starts with 01)')],
-  instapay: ['InstaPay', t('عنوان إنستاباي أو رقم الموبايل', 'InstaPay address or mobile number')],
-  cliq: [t('كليك', 'CliQ'), t('الاسم المستعار أو رقم الموبايل المربوط بكليك', 'CliQ alias or linked mobile number')],
-  whish: [t('ويش', 'Whish Money'), t('رقم الموبايل المسجّل بويش (مع رمز الدولة)', 'Whish mobile number (with country code)')],
-  omt: ['OMT', t('رقم الموبايل والمدينة', 'Mobile number and city')],
-  stc_pay: ['STC Pay', t('رقم الموبايل المسجّل', 'Registered mobile number')],
-  benefit_pay: ['BenefitPay', t('رقم الموبايل أو IBAN', 'Mobile number or IBAN')],
-  palpay: ['PalPay', t('رقم المحفظة', 'Wallet number')],
-  jawwal_pay: [t('جوال باي', 'Jawwal Pay'), t('رقم المحفظة', 'Wallet number')],
-  sham_cash: [t('شام كاش', 'Sham Cash'), t('رقم الحساب أو المحفظة', 'Account or wallet number')],
-  bank: [t('حساب بنكي', 'Bank account'), 'IBAN'],
-  wise: ['Wise', t('البريد المسجّل في Wise', 'Email registered with Wise')],
-  western_union: [t('ويسترن يونيون', 'Western Union'), t('رقم الموبايل والمدينة', 'Mobile number and city')],
-  other: [t('طريقة أخرى', 'Other method'), t('اكتب الرقم أو التفاصيل', 'Number or details')],
+// مصر والأردن ولبنان: طريقة واحدة. باقي الدول: يخبرنا بالمتاح عنده غير التحويل البنكي
+const PAY_FIXED = {
+  eg: ['vodafone_cash', t('فودافون كاش', 'Vodafone Cash'), t('رقم محفظة فودافون كاش (١١ رقماً تبدأ بـ 01)', 'Vodafone Cash wallet number (11 digits, starting with 01)')],
+  jo: ['cliq', t('كليك', 'CliQ'), t('الاسم المستعار (Alias) أو رقم الموبايل المربوط بكليك', 'CliQ alias or linked mobile number')],
+  lb: ['whish', t('ويش', 'Whish Money'), t('رقم الموبايل المسجّل بويش (مع رمز الدولة)', 'Whish mobile number (with country code)')],
 };
+const PAY_BEST = { western_union: t('ويسترن يونيون', 'Western Union'), moneygram: t('موني غرام', 'MoneyGram'), wallet: t('محفظة إلكترونية', 'Mobile / e-wallet'), exchange: t('حوالة عبر محل صرافة', 'Transfer via an exchange office'), other: t('طريقة أخرى', 'Other') };
 const PAY_COUNTRIES = {
-  eg: ['مصر', 'Egypt', ['vodafone_cash', 'instapay', 'bank']], jo: ['الأردن', 'Jordan', ['cliq', 'bank']], lb: ['لبنان', 'Lebanon', ['whish', 'omt', 'bank']],
-  sa: ['السعودية', 'Saudi Arabia', ['bank', 'stc_pay']], tr: ['تركيا', 'Turkey', ['bank', 'wise']], sy: ['سوريا', 'Syria', ['sham_cash', 'western_union']],
-  ps: ['فلسطين', 'Palestine', ['bank', 'palpay', 'jawwal_pay']], om: ['عُمان', 'Oman', ['bank']], ae: ['الإمارات', 'UAE', ['bank', 'wise']], kw: ['الكويت', 'Kuwait', ['bank']],
-  bh: ['البحرين', 'Bahrain', ['benefit_pay', 'bank']], qa: ['قطر', 'Qatar', ['bank']], iq: ['العراق', 'Iraq', ['bank', 'western_union']], tn: ['تونس', 'Tunisia', ['bank', 'western_union']],
-  dz: ['الجزائر', 'Algeria', ['western_union', 'bank']], ma: ['المغرب', 'Morocco', ['bank', 'western_union']], es: ['إسبانيا', 'Spain', ['bank', 'wise']], it: ['إيطاليا', 'Italy', ['bank', 'wise']],
-  xx: ['دولة أخرى', 'Other country', ['bank', 'wise', 'western_union']],
+  eg: ['مصر', 'Egypt'], jo: ['الأردن', 'Jordan'], lb: ['لبنان', 'Lebanon'], sa: ['السعودية', 'Saudi Arabia'], tr: ['تركيا', 'Turkey'], sy: ['سوريا', 'Syria'],
+  ps: ['فلسطين', 'Palestine'], om: ['عُمان', 'Oman'], ae: ['الإمارات', 'UAE'], kw: ['الكويت', 'Kuwait'], bh: ['البحرين', 'Bahrain'], qa: ['قطر', 'Qatar'], iq: ['العراق', 'Iraq'],
+  tn: ['تونس', 'Tunisia'], dz: ['الجزائر', 'Algeria'], ma: ['المغرب', 'Morocco'], es: ['إسبانيا', 'Spain'], it: ['إيطاليا', 'Italy'], xx: ['دولة أخرى', 'Other country'],
 };
+// الأرقام العربية تُحفظ إنجليزية حتى تُنسخ كما هي
+const latinDigits = (v) => String(v || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).trim();
 function payCardHtml(){
   const cc = (PAYOUT && PAYOUT.country_code) || (PROFILE && PROFILE.country_code) || '';
   const sel = PAY_COUNTRIES[cc] ? cc : (cc ? 'xx' : '');
-  const p = PAYOUT || {};
   return `<form class="card section-gap" id="payForm">
       <h3 style="font-size:16px; margin-bottom:6px;">${t('طريقة استلام الأتعاب', 'How you want to receive your fees')}</h3>
       <p class="muted" style="margin-bottom:14px; line-height:1.8;">${t('هذه المعلومات خاصة: لا تظهر في صفحتك، ولا يراها غير الإدارة المالية. لا تكتب أي كلمة سر أو رمز تحقق أو رقم بطاقة.', 'This is private: it does not appear on your page and only the finance team sees it. Never enter a password, a verification code or a card number.')}</p>
-      <div class="grid2">
-        <div class="field"><label for="payCountry">${t('الدولة التي تستلم فيها', 'Country where you receive')}</label><select id="payCountry" class="inp" required><option value="">${t('اختر', 'Choose')}</option>${Object.entries(PAY_COUNTRIES).map(([k, v]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(EN ? v[1] : v[0])}</option>`).join('')}</select></div>
-        <div class="field"><label for="payMethod">${t('طريقة التحويل', 'Transfer method')}</label><select id="payMethod" class="inp" required></select></div>
-      </div>
-      <div class="field"><label for="payAccount" id="payAccountLabel"></label><input id="payAccount" required minlength="3" maxlength="80" dir="ltr" autocomplete="off" value="${esc(p.account || '')}"></div>
-      <div class="field"><label for="payHolder">${t('اسم صاحب الحساب أو المحفظة كما هو مسجّل', 'Account or wallet holder name, as registered')}</label><input id="payHolder" required minlength="3" maxlength="120" value="${esc(p.holder_name || '')}"></div>
-      <div class="field"><label for="payProvider">${t('اسم البنك (للحساب البنكي أو كليك)', 'Bank name (for bank accounts or CliQ)')}</label><input id="payProvider" maxlength="120" value="${esc(p.provider || '')}"></div>
-      <div class="field"><label for="payNote">${t('ملاحظة (اختياري)', 'Note (optional)')}</label><input id="payNote" maxlength="300" value="${esc(p.note || '')}"></div>
+      <div class="field"><label for="payCountry">${t('الدولة التي تستلم فيها', 'Country where you receive')}</label><select id="payCountry" class="inp" required><option value="">${t('اختر', 'Choose')}</option>${Object.entries(PAY_COUNTRIES).map(([k, v]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(EN ? v[1] : v[0])}</option>`).join('')}</select></div>
+      <div id="payFields"></div>
       <button class="btn" type="submit">${t('حفظ طريقة الاستلام', 'Save payout details')}</button><div class="msg" id="payMsg"></div>
     </form>`;
 }
 function wirePayCard(){
-  const country = $('payCountry'), method = $('payMethod');
-  const label = () => { const m = PAY_METHODS[method.value]; $('payAccountLabel').textContent = m ? m[1] : t('رقم الحساب أو المحفظة', 'Account or wallet number'); $('payProvider').required = method.value === 'bank'; };
+  const country = $('payCountry');
+  const input = (id, label, value, attrs) => `<div class="field"><label for="${id}">${label}</label><input id="${id}" maxlength="80" value="${esc(value || '')}" ${attrs || ''}></div>`;
   const fill = () => {
-    const c = PAY_COUNTRIES[country.value], keys = c ? [...c[2], 'other'] : [];
-    const keep = PAYOUT && keys.includes(PAYOUT.method) ? PAYOUT.method : keys[0];
-    method.innerHTML = keys.map(k => `<option value="${k}"${k === keep ? ' selected' : ''}>${esc(PAY_METHODS[k][0])}</option>`).join('');
-    label();
+    const c = country.value, box = $('payFields'), p = PAYOUT && PAYOUT.country_code === c ? PAYOUT : {};
+    if (!c) { box.innerHTML = ''; return; }
+    const fx = PAY_FIXED[c];
+    if (fx) {
+      box.innerHTML = `<p style="margin:0 0 14px;">${t('طريقة التحويل:', 'Transfer method:')} <b>${fx[1]}</b></p>`
+        + input('payAccount', fx[2], p.account, 'required minlength="3" dir="ltr" autocomplete="off"')
+        + input('payHolder', t('اسم صاحب الحساب أو المحفظة كما هو مسجّل', 'Account or wallet holder name, as registered'), p.holder_name, 'required minlength="3"')
+        + (c === 'jo' ? input('payProvider', t('اسم البنك أو المحفظة المربوطة بكليك (اختياري)', 'Bank or wallet linked to CliQ (optional)'), p.provider) : '');
+      return;
+    }
+    box.innerHTML = `<p class="muted" style="margin:0 0 14px; line-height:1.8;">${t('لا نحوّل لدولتك عن طريق البنك. اكتب لنا كل الطرق المتاحة عندك للاستلام، وأيها الأفضل لك.', 'We do not send bank transfers to your country. Tell us every way you can receive money, and which one suits you best.')}</p>
+      <div class="field"><label for="payNote">${t('الطرق المتاحة عندك (غير التحويل البنكي)', 'Methods available to you (other than bank transfer)')}</label><textarea id="payNote" required maxlength="500" placeholder="${t('مثلاً: ويسترن يونيون، محل صرافة، اسم محفظة...', 'e.g. Western Union, exchange office, a wallet name...')}">${esc(p.note || '')}</textarea></div>
+      <div class="field"><label for="payBest">${t('الأفضل لك', 'Best for you')}</label><select id="payBest" class="inp" required><option value="">${t('اختر', 'Choose')}</option>${Object.entries(PAY_BEST).map(([k, l]) => `<option value="${k}"${k === p.method ? ' selected' : ''}>${l}</option>`).join('')}</select></div>`
+      + input('payProvider', t('اسم المحفظة أو الطريقة (إن اخترت محفظة أو طريقة أخرى)', 'Wallet or method name (if you chose wallet or other)'), p.provider)
+      + input('payHolder', t('اسمك الكامل كما في الهوية أو جواز السفر', 'Your full name as on your ID or passport'), p.holder_name, 'required minlength="3"')
+      + input('payAccount', t('رقم الموبايل أو المحفظة (مع رمز الدولة)', 'Mobile or wallet number (with country code)'), p.account, 'required minlength="3" dir="ltr" autocomplete="off"')
+      + input('payCity', c === 'xx' ? t('الدولة والمدينة', 'Country and city') : t('المدينة', 'City'), p.city, 'required');
+    const best = $('payBest'), need = () => { $('payProvider').required = best.value === 'wallet' || best.value === 'other'; };
+    best.addEventListener('change', need); need();
   };
-  country.addEventListener('change', fill); method.addEventListener('change', label); fill();
+  country.addEventListener('change', fill); fill();
   $('payForm').addEventListener('submit', async (e) => {
     e.preventDefault(); const msg = $('payMsg'), btn = e.target.querySelector('button[type=submit]'); msg.className = 'msg'; msg.textContent = '';
-    const row = { specialist_id: ME.id, country_code: country.value, method: method.value, account: $('payAccount').value.trim(), holder_name: $('payHolder').value.trim(), provider: $('payProvider').value.trim() || null, note: $('payNote').value.trim() || null };
+    const c = country.value, fx = PAY_FIXED[c], val = (id) => ($(id) ? $(id).value.trim() : '') || null;
+    let account = latinDigits($('payAccount').value);
+    if (c === 'eg') {
+      account = account.replace(/[\s\-()]/g, '').replace(/^(\+20|0020|20(?=1))/, '0');
+      if (!/^01\d{9}$/.test(account)) { msg.className = 'msg err'; msg.textContent = t('رقم فودافون كاش لازم يكون ١١ رقماً ويبدأ بـ 01.', 'A Vodafone Cash number is 11 digits starting with 01.'); return; }
+    }
+    const row = { specialist_id: ME.id, country_code: c, method: fx ? fx[0] : $('payBest').value, account, holder_name: $('payHolder').value.trim(), provider: val('payProvider'), city: fx ? null : val('payCity'), note: fx ? null : val('payNote') };
     btn.disabled = true;
     const { error } = await sb.from('specialist_payout_info').upsert(row, { onConflict: 'specialist_id' });
     btn.disabled = false;
@@ -326,6 +330,58 @@ function renderPayBanner(){
     <p class="muted" style="margin:6px 0 10px; line-height:1.8;">${t('حتى نحوّل لك أتعابك نحتاج معلومات التحويل. تأخذ أقل من دقيقة.', 'We need your transfer details to pay you. It takes under a minute.')}</p>
     <button class="btn" type="button" id="payGo">${t('أضفها الآن', 'Add it now')}</button></div>`;
   $('payGo').addEventListener('click', () => { openTab('profile'); $('payForm').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+}
+
+/* ---------- تذاكر الدعم ---------- */
+let TICKETS = [];
+const TK_CAT = { payments: t('الأتعاب والدفعات', 'Fees & payments'), bookings: t('الحجوزات والجلسات', 'Bookings & sessions'), schedule: t('المواعيد والجدول', 'Availability & schedule'), client: t('مشكلة مع مراجع', 'A client issue'), account: t('حسابي وملفي', 'My account & profile'), technical: t('مشكلة تقنية', 'Technical problem'), other: t('استفسار آخر', 'Something else') };
+const TK_ST = { open: ['', t('مفتوحة', 'Open')], in_progress: ['grey', t('قيد المتابعة', 'In progress')], done: ['ok', t('تمت', 'Done')] };
+const tkBadge = (s) => `<span class="badge ${TK_ST[s][0]}">${TK_ST[s][1]}</span>`;
+const tkNew = (x) => x.admin_replied_at && new Date(x.admin_replied_at) > new Date(x.specialist_seen_at);
+async function loadTickets(){
+  const r = await sb.from('support_tickets').select('*').eq('specialist_id', ME.id).order('updated_at', { ascending: false }).limit(200);
+  if (r.error) { console.error(r.error); return false; }
+  TICKETS = r.data || []; supportCount(); return true;
+}
+function supportCount(){ const el = $('cSupport'); if (!el) return; const n = TICKETS.filter(tkNew).length; el.textContent = n; el.classList.toggle('hidden', !n); }
+async function renderSupport(){
+  const box = $('tab-support');
+  box.innerHTML = `<h2 class="title">${t('الدعم والاستفسارات', 'Support')}</h2><p class="muted">${t('جارٍ التحميل...', 'Loading...')}</p>`;
+  if (!(await loadTickets())) { box.innerHTML = `<h2 class="title">${t('الدعم والاستفسارات', 'Support')}</h2><p class="msg err">${t('تعذّر التحميل. حدّث الصفحة.', 'Could not load. Refresh the page.')}</p>`; return; }
+  box.innerHTML = `<h2 class="title">${t('الدعم والاستفسارات', 'Support')}</h2>
+    <p class="sub">${t('عندك مشكلة أو سؤال؟ افتح تذكرة، ونتابعها معك هنا حتى تنتهي.', 'Have a problem or a question? Open a ticket and we will follow it up with you here until it is done.')}</p>
+    <form class="card" id="tkForm">
+      <div class="field"><label for="tkCat">${t('الموضوع يخص', 'This is about')}</label><select id="tkCat" class="inp" required><option value="">${t('اختر', 'Choose')}</option>${Object.entries(TK_CAT).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div>
+      <div class="field"><label for="tkSubject">${t('عنوان قصير', 'Short title')}</label><input id="tkSubject" required minlength="3" maxlength="150"></div>
+      <div class="field"><label for="tkBody">${t('اشرح المشكلة أو السؤال', 'Describe the problem or question')}</label><textarea id="tkBody" required maxlength="3000"></textarea></div>
+      <button class="btn" type="submit">${t('إرسال التذكرة', 'Send ticket')}</button><div class="msg" id="tkMsg"></div>
+    </form>
+    <div class="section-gap">${TICKETS.map(x => `<div class="card" style="margin-bottom:12px;">
+      <div class="row" style="justify-content:space-between; gap:10px;"><div><b>#${x.no} · ${esc(x.subject)}</b><div class="muted" style="font-size:12.5px;">${TK_CAT[x.category] || ''} · ${fmtDT(x.updated_at)}</div></div>
+        <div class="row" style="gap:8px;">${tkNew(x) ? `<span class="badge" data-new>${t('رد جديد', 'New reply')}</span>` : ''}${tkBadge(x.status)}<button class="btn2" type="button" data-tk="${x.id}">${t('فتح', 'Open')}</button></div></div>
+      <div id="tk-${x.id}"></div></div>`).join('') || `<p class="muted">${t('ما عندك تذاكر.', 'You have no tickets.')}</p>`}</div>`;
+  $('tkForm').addEventListener('submit', async (e) => {
+    e.preventDefault(); const msg = $('tkMsg'), btn = e.target.querySelector('button[type=submit]'); msg.className = 'msg'; msg.textContent = ''; btn.disabled = true;
+    const { error } = await sb.rpc('support_open', { p_category: $('tkCat').value, p_subject: $('tkSubject').value, p_body: $('tkBody').value });
+    btn.disabled = false;
+    if (error) { console.error(error); msg.className = 'msg err'; msg.textContent = /too_many_open/.test(error.message) ? t('عندك ١٠ تذاكر مفتوحة. تابع فيها أو أغلق ما انتهى.', 'You have 10 open tickets. Continue there or close the finished ones.') : t('تعذّر الإرسال. تأكد من تعبئة الحقول.', 'Could not send. Please check the fields.'); return; }
+    await renderSupport(); $('tkMsg').className = 'msg ok'; $('tkMsg').textContent = t('وصلتنا تذكرتك، وسنرد عليك هنا.', 'We received your ticket and will reply here.');
+  });
+  box.querySelectorAll('[data-tk]').forEach(b => b.addEventListener('click', () => openTicket(b.dataset.tk)));
+}
+async function openTicket(id){
+  const x = TICKETS.find(v => v.id === id), box = $('tk-' + id); if (!x || !box) return;
+  if (box.innerHTML) { box.innerHTML = ''; return; }
+  const { data, error } = await sb.from('support_messages').select('id, from_admin, body, created_at').eq('ticket_id', id).order('id', { ascending: true });
+  if (error) { console.error(error); box.innerHTML = `<p class="msg err">${t('تعذّر التحميل.', 'Could not load.')}</p>`; return; }
+  box.innerHTML = `<div style="margin-top:12px;">${data.map(m => `<div style="background:${m.from_admin ? '#E8F5F1' : 'var(--fog)'}; border-radius:14px; padding:10px 14px; margin-bottom:8px;"><div class="muted" style="font-size:12px;">${m.from_admin ? t('فريق بوضوح', 'Bewoduh team') : t('أنت', 'You')} · ${fmtDT(m.created_at)}</div><div style="white-space:pre-wrap; overflow-wrap:anywhere;">${esc(m.body)}</div></div>`).join('')}</div>
+    <form><div class="field"><textarea required maxlength="3000" placeholder="${x.status === 'done' ? t('لسا المشكلة موجودة؟ اكتب هنا وتُفتح التذكرة من جديد.', 'Still a problem? Write here and the ticket reopens.') : t('اكتب ردك...', 'Write your reply...')}"></textarea></div>
+      <div class="row" style="gap:8px;"><button class="btn" type="submit">${t('إرسال الرد', 'Send reply')}</button>${x.status === 'done' ? '' : `<button class="btn2" type="button" data-done>${t('انحلّت، أغلقها', 'Solved, close it')}</button>`}</div><div class="msg"></div></form>`;
+  if (tkNew(x)) { await sb.rpc('support_seen', { p_ticket: id }); x.specialist_seen_at = new Date().toISOString(); supportCount(); const nb = box.parentElement.querySelector('[data-new]'); if (nb) nb.remove(); }
+  const form = box.querySelector('form'), msg = form.querySelector('.msg');
+  const after = async (error) => { if (error) { console.error(error); msg.className = 'msg err'; msg.textContent = t('تعذّر الإرسال.', 'Could not send.'); return; } await renderSupport(); openTicket(id); };
+  form.addEventListener('submit', async (e) => { e.preventDefault(); const btn = form.querySelector('button[type=submit]'); btn.disabled = true; const r = await sb.rpc('support_reply', { p_ticket: id, p_body: form.querySelector('textarea').value }); btn.disabled = false; after(r.error); });
+  const done = form.querySelector('[data-done]'); if (done) done.addEventListener('click', async () => { done.disabled = true; const r = await sb.rpc('support_set_status', { p_ticket: id, p_status: 'done' }); after(r.error); });
 }
 
 /* ---------- data ---------- */
@@ -350,6 +406,7 @@ async function loadAll(){
   } catch (_) {}
   if (b.error) console.error('bookings:', b.error);
   renderPayBanner();
+  await loadTickets();
 }
 const now = () => Date.now();
 const isCancelled = (b) => b.status === 'ملغى';
@@ -624,7 +681,7 @@ async function pollThread(){
 }
 
 /* ---------- tabs ---------- */
-const RENDER = { overview: renderOverview, upcoming: renderUpcoming, schedule: renderSchedule, chat: renderChat, past: renderPast, cancelled: renderCancelled, clients: renderClients, profile: renderProfile };
+const RENDER = { overview: renderOverview, upcoming: renderUpcoming, schedule: renderSchedule, chat: renderChat, past: renderPast, cancelled: renderCancelled, clients: renderClients, profile: renderProfile, support: renderSupport };
 function openTab(name){
   if (!RENDER[name]) name = 'overview';
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x.dataset.tab === name));

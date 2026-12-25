@@ -74,6 +74,7 @@
     { id: 'sessions', label: 'متابعة الجلسات', perm: 'bookings', after: 'campaigns' },
     { id: 'payouts', label: 'مستحقات الأخصائيين', perm: 'bookings', after: 'sessions' },
     { id: 'feedback', label: 'آراء المستفيدين', perm: 'bookings', after: 'payouts' },
+    { id: 'support', label: 'تذاكر الدعم', perm: 'team', after: 'feedback' },
     { id: 'banner', label: 'بانر الرئيسية', perm: 'pages', after: 'promos' },
     { id: 'investors', label: 'المستثمرون والشركاء', perm: 'super', after: 'admins' },
   ];
@@ -544,14 +545,13 @@
      3) مستحقات الأخصائيين
      ===================================================================== */
   let payMonth = '';
-  const PAY_METHOD_AR = { vodafone_cash: 'فودافون كاش', instapay: 'InstaPay', cliq: 'كليك', whish: 'ويش', omt: 'OMT', stc_pay: 'STC Pay', benefit_pay: 'BenefitPay', palpay: 'PalPay', jawwal_pay: 'جوال باي', sham_cash: 'شام كاش', bank: 'حساب بنكي', wise: 'Wise', western_union: 'ويسترن يونيون', other: 'أخرى' };
+  const PAY_METHOD_AR = { vodafone_cash: 'فودافون كاش', cliq: 'كليك', whish: 'ويش', western_union: 'ويسترن يونيون', moneygram: 'موني غرام', wallet: 'محفظة إلكترونية', exchange: 'محل صرافة', other: 'طريقة أخرى' };
   const PAY_COUNTRY_AR = { eg: 'مصر', jo: 'الأردن', lb: 'لبنان', sa: 'السعودية', tr: 'تركيا', sy: 'سوريا', ps: 'فلسطين', om: 'عُمان', ae: 'الإمارات', kw: 'الكويت', bh: 'البحرين', qa: 'قطر', iq: 'العراق', tn: 'تونس', dz: 'الجزائر', ma: 'المغرب', es: 'إسبانيا', it: 'إيطاليا', xx: 'دولة أخرى' };
-  const payText = (i) => i ? [PAY_METHOD_AR[i.method] || i.method, i.account, i.holder_name, i.provider].filter(Boolean).join(' · ') : '';
   function payCell(i) {
     if (!i) return '<span style="color:var(--alert); font-size:12.5px;">ما عبّاها</span>';
     const fresh = Date.now() - new Date(i.updated_at).getTime() < 7 * 864e5;
-    return `<div style="font-size:12.5px; line-height:1.7; min-width:170px;"><b>${esc(PAY_METHOD_AR[i.method] || i.method)}</b> <span dir="ltr" style="unicode-bidi:isolate;">${esc(i.account)}</span>
-      <div>${esc(i.holder_name)}${i.provider ? ' · ' + esc(i.provider) : ''}</div>${i.note ? `<div style="color:var(--text-muted-light);">${esc(i.note)}</div>` : ''}
+    return `<div style="font-size:12.5px; line-height:1.7; min-width:170px;"><b>${esc(PAY_METHOD_AR[i.method] || i.method)}${(i.method === 'wallet' || i.method === 'other') && i.provider ? ': ' + esc(i.provider) : ''}</b> <span dir="ltr" style="unicode-bidi:isolate;">${esc(i.account)}</span>
+      <div>${esc(i.holder_name)}${i.provider && i.method !== 'wallet' && i.method !== 'other' ? ' · ' + esc(i.provider) : ''}${i.city ? ' · ' + esc(i.city) : ''}</div>${i.note ? `<div style="color:var(--text-muted-light); white-space:pre-line; max-width:320px;">المتاح عنده: ${esc(i.note)}</div>` : ''}
       <div style="color:${fresh ? '#C0562E' : 'var(--text-muted-light)'}; font-size:11.5px;">آخر تعديل ${fmtD(i.updated_at)}${fresh ? ' — تأكد منها قبل التحويل' : ''}</div>
       <button type="button" class="btn-secondary" data-copy="${esc(i.account)}" style="padding:2px 10px; font-size:11.5px;">نسخ الرقم</button></div>`;
   }
@@ -616,7 +616,7 @@
     el.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', async () => { try { await navigator.clipboard.writeText(btn.dataset.copy); btn.textContent = 'تم النسخ ✓'; } catch (e) { alert(btn.dataset.copy); } }));
     const filterInfo = () => { const c = $('pyCountry').value, f = $('pyFilled').value; el.querySelectorAll('#pyInfoRows tr').forEach(tr => { tr.style.display = (c === 'all' || tr.dataset.cc === c) && (f === 'all' || tr.dataset.filled === f) ? '' : 'none'; }); };
     $('pyCountry').addEventListener('change', filterInfo); $('pyFilled').addEventListener('change', filterInfo);
-    $('pyInfoCsv').addEventListener('click', () => downloadCsv('payout-details.csv', [['specialist', 'country', 'method', 'account', 'holder', 'bank', 'note', 'updated_at']].concat(team.filter(x => x.is_published).map(x => { const i = info[x.id] || {}; return [x.full_name, i.country_code || x.country_code, PAY_METHOD_AR[i.method] || '', i.account, i.holder_name, i.provider, i.note, i.updated_at].map(csvSafe); }))));
+    $('pyInfoCsv').addEventListener('click', () => downloadCsv('payout-details.csv', [['specialist', 'country', 'method', 'account', 'holder', 'bank_or_wallet', 'city', 'other_methods', 'updated_at']].concat(team.filter(x => x.is_published).map(x => { const i = info[x.id] || {}; return [x.full_name, i.country_code || x.country_code, PAY_METHOD_AR[i.method] || '', i.account, i.holder_name, i.provider, i.city, i.note, i.updated_at].map(csvSafe); }))));
     $('pyMonth').addEventListener('change', (e) => { payMonth = e.target.value; loadPayouts(); });
     $('pyCsv').addEventListener('click', () => downloadCsv('payouts-' + payMonth + '.csv', [['specialist', 'month', 'sessions_completed', 'no_show', 'first_x10', 'later_x15', 'free_sessions', 'due_usd', 'paid_usd', 'paid_at']].concat(rows.map(r => { const p = payMap[r.sid + '|' + r.month]; return [(core.spec[r.sid] || {}).full_name, r.month, r.completed, r.noshow, r.first, r.later, r.free, r.amount, p ? p.amount_usd : '', p ? p.paid_at : '']; }))));
     el.querySelectorAll('[data-pay]').forEach(btn => btn.addEventListener('click', () => {
@@ -625,7 +625,7 @@
         <p style="font-size:13.5px;">${monthLabel(month)} · ${sessions} جلسة · المستحق ${usd(amount)}</p>
         <div class="field"><label>المبلغ المدفوع فعلياً (دولار)</label><input type="number" id="pyAmt" step="0.01" min="0" value="${amount}"></div>
         <div class="field"><label>حوّل إلى</label>${payCell(info[sid])}</div>
-        <div class="field"><label>طريقة الدفع</label><input type="text" id="pyMethod" value="${esc(info[sid] ? PAY_METHOD_AR[info[sid].method] || '' : '')}" placeholder="كليك / فودافون كاش / Wise ..."></div>
+        <div class="field"><label>طريقة الدفع</label><input type="text" id="pyMethod" value="${esc(info[sid] ? PAY_METHOD_AR[info[sid].method] || '' : '')}" placeholder="كليك / فودافون كاش / صرافة ..."></div>
         <div class="field"><label>مرجع التحويل (اختياري)</label><input type="text" id="pyRef"></div>
         <button type="button" class="btn-primary" id="pyOk" style="width:auto;">حفظ</button> <span id="pyMsg" style="font-size:13px; color:var(--alert);"></span>`);
       mm.el.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'تم النسخ ✓'; } catch (e) { alert(b.dataset.copy); } }));
@@ -961,7 +961,7 @@
 
   const GROUPS = [
     ['نظرة عامة', ['analytics']],
-    ['العمليات اليومية', ['bookings', 'sessions', 'payouts', 'feedback', 'slots']],
+    ['العمليات اليومية', ['bookings', 'support', 'sessions', 'payouts', 'feedback', 'slots']],
     ['الأخصائيون', ['team', 'applications']],
     ['العملاء', ['users']],
     ['العروض والمحتوى', ['packages', 'promos', 'banner', 'articles', 'static-pages', 'exercises']],
@@ -1004,6 +1004,7 @@
     const set = (id, n) => { const e = side.querySelector('[data-badge="' + id + '"]'); if (!e) return; e.textContent = n > 99 ? '99+' : String(n); e.classList.toggle('on', n > 0); e.title = n > 0 ? 'يحتاج متابعة' : ''; };
     try {
       if (canAccess('bookings')) { const fr = await sb().from('session_feedback').select('rating, flags, handled, submitted_at, public_status').not('submitted_at', 'is', null).limit(3000); if (!fr.error) set('feedback', (fr.data || []).filter(x => !x.handled && (x.rating <= 2 || (x.flags || []).length)).length + (fr.data || []).filter(x => x.public_status === 'pending').length); }
+      if (canAccess('support')) { const r = await sb().from('support_tickets').select('id', { count: 'exact', head: true }).eq('status', 'open'); if (!r.error) set('support', r.count || 0); }
       if (canAccess('applications')) { const r = await sb().from('specialist_applications').select('id', { count: 'exact', head: true }).eq('status', 'pending'); if (!r.error) set('applications', r.count || 0); }
       if (canAccess('bookings')) {
         const r = await sb().from('bookings').select('id', { count: 'exact', head: true }).eq('payment_method', 'cliq').eq('paid', false).not('cliq_reported_at', 'is', null).neq('status', 'ملغى'); if (!r.error) set('bookings', r.count || 0);
@@ -1331,5 +1332,54 @@
     });
   }
 
-  const LOADERS = { campaigns: loadCampaigns, analytics: loadAnalytics, sessions: loadSessions, payouts: loadPayouts, banner: loadBanner, feedback: loadFeedback, investors: loadInvestors };
+  /* =====================================================================
+     تذاكر الدعم من الأخصائيين
+     ===================================================================== */
+  const TK_CAT = { payments: 'الأتعاب والدفعات', bookings: 'الحجوزات والجلسات', schedule: 'المواعيد والجدول', client: 'مشكلة مع مراجع', account: 'الحساب والملف', technical: 'مشكلة تقنية', other: 'استفسار آخر' };
+  const TK_ST = { open: ['بانتظارنا', '#fff', '#C0562E'], in_progress: ['قيد المتابعة', '#0F7C75', '#FFEDE5'], done: ['تمت', '#2E6B45', '#DCEFE3'] };
+  const tkChip = (k) => `<span class="kx-st" style="--c:${TK_ST[k][1]}; --bg:${TK_ST[k][2]};">${TK_ST[k][0]}</span>`;
+  const tkWhen = (iso) => new Date(iso).toLocaleString(AR, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Amman' });
+  let tkFilter = 'active';
+  async function loadSupport() {
+    const el = $('tab-support'), head = '<h2 class="section-title">تذاكر الدعم</h2>';
+    el.innerHTML = head + '<p class="section-sub">جارٍ التحميل...</p>';
+    const [r, sp] = await Promise.all([sb().from('support_tickets').select('*').order('updated_at', { ascending: false }).limit(1000), sb().from('specialists').select('id, full_name').limit(1000)]);
+    if (r.error || sp.error) { el.innerHTML = head + '<p class="section-sub">تعذّر التحميل.</p>'; console.error(r.error || sp.error); return; }
+    const all = r.data || [], names = Object.fromEntries((sp.data || []).map(x => [x.id, x.full_name]));
+    const FILTERS = [['active', 'غير المنتهية', x => x.status !== 'done'], ['open', 'بانتظارنا', x => x.status === 'open'], ['in_progress', 'قيد المتابعة', x => x.status === 'in_progress'], ['done', 'تمت', x => x.status === 'done'], ['all', 'الكل', () => true]];
+    const rows = all.filter((FILTERS.find(f => f[0] === tkFilter) || FILTERS[0])[2]);
+    el.innerHTML = head + `<p class="section-sub">مشاكل واستفسارات الأخصائيين من بوابتهم. «بانتظارنا» يعني آخر رسالة من الأخصائي.</p>
+      <div class="kx-bar">${FILTERS.map(([k, l, f]) => `<button type="button" class="kx-chip${tkFilter === k ? ' on' : ''}" data-f="${k}">${l}<span class="n">${all.filter(f).length}</span></button>`).join('')}</div>
+      <div style="overflow-x:auto;"><table><thead><tr><th>رقم</th><th>الأخصائي</th><th>الموضوع</th><th>النوع</th><th>الحالة</th><th>آخر تحديث</th><th></th></tr></thead>
+      <tbody>${rows.map(x => `<tr><td>#${x.no}</td><td>${esc(names[x.specialist_id] || '—')}</td><td><b>${esc(x.subject)}</b></td><td>${TK_CAT[x.category] || ''}</td><td>${tkChip(x.status)}</td><td>${tkWhen(x.updated_at)}</td><td><button type="button" class="btn-secondary" data-open="${esc(x.id)}" style="padding:5px 14px;">فتح</button></td></tr>`).join('') || '<tr><td colspan="7">ما في تذاكر.</td></tr>'}</tbody></table></div>`;
+    el.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => { tkFilter = b.dataset.f; loadSupport(); }));
+    el.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openTicketAdmin(all.find(x => x.id === b.dataset.open), names)));
+  }
+  async function openTicketAdmin(x, names) {
+    const m = await sb().from('support_messages').select('id, from_admin, body, created_at').eq('ticket_id', x.id).order('id', { ascending: true });
+    if (m.error) { alert('تعذّر التحميل.'); console.error(m.error); return; }
+    const mm = modal(`<div class="hd"><h3>#${x.no} · ${esc(x.subject)}</h3><button type="button" class="kx-x" aria-label="إغلاق">&times;</button></div>
+      <p style="font-size:13.5px; margin-bottom:12px;">${esc(names[x.specialist_id] || '—')} · ${TK_CAT[x.category] || ''} · ${tkChip(x.status)}</p>
+      ${m.data.map(v => `<div style="background:${v.from_admin ? '#E8F5F1' : 'var(--fog)'}; border-radius:14px; padding:10px 14px; margin-bottom:8px;"><div style="font-size:12px; color:var(--text-muted-light);">${v.from_admin ? 'فريق بوضوح' : esc(names[x.specialist_id] || 'الأخصائي')} · ${tkWhen(v.created_at)}</div><div style="white-space:pre-wrap; overflow-wrap:anywhere;">${esc(v.body)}</div></div>`).join('')}
+      <div class="field" style="margin-top:12px;"><label>ردك (بيشوفه الأخصائي بالبوابة)</label><textarea id="tkReply" maxlength="3000" rows="4"></textarea></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn-primary" data-send="done" style="width:auto; margin:0;">إرسال الرد وتمت</button>
+        <button type="button" class="btn-secondary" data-send="keep">إرسال وتبقى قيد المتابعة</button>
+        ${x.status === 'done' ? '<button type="button" class="btn-secondary" data-status="in_progress">إعادة فتحها</button>' : '<button type="button" class="btn-secondary" data-status="done">تمت بدون رد</button>'}
+      </div><div id="tkErr" style="font-size:13px; color:var(--alert); margin-top:8px;"></div>`);
+    const q = (sel) => mm.el.querySelector(sel);
+    const run = async (btn, call) => {
+      mm.el.querySelectorAll('[data-send],[data-status]').forEach(b => { b.disabled = true; });
+      const { error } = await call();
+      if (error) { console.error(error); q('#tkErr').textContent = 'تعذّر الحفظ.'; mm.el.querySelectorAll('[data-send],[data-status]').forEach(b => { b.disabled = false; }); return; }
+      mm.close(); loadSupport();
+    };
+    mm.el.querySelectorAll('[data-send]').forEach(b => b.addEventListener('click', () => {
+      const body = q('#tkReply').value.trim(); if (!body) { q('#tkErr').textContent = 'اكتب الرد أولاً.'; return; }
+      run(b, () => sb().rpc('support_reply', { p_ticket: x.id, p_body: body, p_as_admin: true, p_done: b.dataset.send === 'done' }));
+    }));
+    mm.el.querySelectorAll('[data-status]').forEach(b => b.addEventListener('click', () => run(b, () => sb().rpc('support_set_status', { p_ticket: x.id, p_status: b.dataset.status, p_as_admin: true }))));
+  }
+
+  const LOADERS = { support: loadSupport, campaigns: loadCampaigns, analytics: loadAnalytics, sessions: loadSessions, payouts: loadPayouts, banner: loadBanner, feedback: loadFeedback, investors: loadInvestors };
 })();
