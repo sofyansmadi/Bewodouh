@@ -86,10 +86,62 @@ const CSS = `  :root{
 
   footer{ background:var(--ink); color:var(--text-muted-dark); padding:44px 0 28px; text-align:center; font-size:12.5px; margin-top:60px; }
   footer .brand{ display:block; margin-bottom:10px; font-size:18px; }
-  footer a{ text-decoration:none; }`;
+  footer a{ text-decoration:none; }
+  article img{ display:block; width:100%; height:auto; max-height:460px; object-fit:cover; border-radius:var(--radius); margin:30px 0; }
+  article h3{ font-family:'Noto Kufi Arabic', sans-serif; font-size:17.5px; margin:26px 0 8px; line-height:1.8; }
+  article blockquote{ border-right:3px solid var(--clarity); padding-right:20px; margin:32px 0; font-family:'Noto Kufi Arabic',sans-serif; font-weight:700; font-size:19px; line-height:1.8; max-width:40ch; }
+  article p a{ color:var(--plum); }`;
 
 function esc(str) {
   return (str || '').replace(/"/g, '&quot;');
+}
+
+// عنوان مقال ثابت (غير موجود بقاعدة البيانات) يُقرأ من صفحته نفسها
+function staticTitle(slug) {
+  try {
+    const html = fs.readFileSync(path.join(process.cwd(), slug, 'index.html'), 'utf-8');
+    const m = html.match(/<title>([^<]*)<\/title>/);
+    return m ? m[1].replace(/\s*—\s*بوضوح\s*$/, '') : null;
+  } catch {
+    return null;
+  }
+}
+
+const stripTags = str => (str || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
+
+// بيانات منظّمة (schema.org) لمحركات البحث
+function jsonLd(article, url) {
+  const org = { '@type': 'Organization', name: 'بوضوح', url: `${SITE_URL}/` };
+  const graph = [
+    {
+      '@type': 'Article',
+      headline: article.title,
+      description: article.meta_description,
+      image: [article.hero_image_url],
+      inLanguage: 'ar',
+      datePublished: article.created_at,
+      dateModified: article.updated_at || article.created_at,
+      author: org,
+      publisher: org,
+      articleSection: article.tag_label,
+      mainEntityOfPage: url
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: 'المدونة', item: `${SITE_URL}/blog/` },
+        { '@type': 'ListItem', position: 3, name: article.title, item: url }
+      ]
+    }
+  ];
+  const faqPart = (article.body_html || '').split(/<h2[^>]*>\s*أسئلة شائعة\s*<\/h2>/)[1];
+  if (faqPart) {
+    const faq = [...faqPart.matchAll(/<h3[^>]*>([\s\S]*?)<\/h3>\s*<p[^>]*>([\s\S]*?)<\/p>/g)]
+      .map(m => ({ '@type': 'Question', name: stripTags(m[1]), acceptedAnswer: { '@type': 'Answer', text: stripTags(m[2]) } }));
+    if (faq.length) graph.push({ '@type': 'FAQPage', mainEntity: faq });
+  }
+  return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
 }
 
 function renderArticle(article, titleBySlug) {
@@ -97,7 +149,7 @@ function renderArticle(article, titleBySlug) {
 
   const relatedLinks = [article.related_slug_1, article.related_slug_2]
     .filter(Boolean)
-    .map(slug => `        <a href="/${slug}/">${titleBySlug[slug] || slug}</a>`)
+    .map(slug => `        <a href="/${slug}/">${titleBySlug[slug] || staticTitle(slug) || slug}</a>`)
     .join('\n');
 
   const ctaBlock = article.cta_title ? `
@@ -127,6 +179,10 @@ function renderArticle(article, titleBySlug) {
 <meta name="twitter:title" content="${esc(article.title)} — بوضوح">
 <meta name="twitter:description" content="${esc(article.meta_description)}">
 <meta name="twitter:image" content="${article.hero_image_url}">
+<link rel="canonical" href="${url}">
+<meta property="article:published_time" content="${article.created_at || ''}">
+<meta property="article:section" content="${esc(article.tag_label)}">
+<script type="application/ld+json">${jsonLd(article, url)}</script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;700;900&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -139,7 +195,7 @@ ${CSS}
 <site-nav active="blog"></site-nav>
 
 <header class="article-hero">
-  <img src="${article.hero_image_url}" alt="${esc(article.hero_image_alt)}" loading="lazy">
+  <img src="${article.hero_image_url}" alt="${esc(article.hero_image_alt)}" fetchpriority="high">
   <div class="hero-overlay">
     <div class="wrap">
       <span class="tag">${article.tag_label}</span>
@@ -169,7 +225,10 @@ ${relatedLinks}
 
 <site-footer></site-footer>
 
-<script src="/components.js"></script>
+<app-bottom-nav active="blog"></app-bottom-nav>
+<script>
+  document.write('<scr' + 'ipt src="/components.js?v=' + Date.now() + '"></scr' + 'ipt>');
+</script>
 </body>
 </html>
 `;
@@ -212,6 +271,11 @@ async function main() {
   }
 
   console.log(`تم توليد ${written} ملف مقال بنجاح.`);
+
+  // خريطة موقع خاصة بمقالات قاعدة البيانات (اسمها يبدأ بـ article- ليلتقطها git add بالـ workflow)
+  const urls = articles.map(a => `  <url>\n    <loc>${SITE_URL}/${a.slug}/</loc>\n    <lastmod>${String(a.updated_at || a.created_at || '').slice(0, 10)}</lastmod>\n  </url>`).join('\n');
+  fs.writeFileSync(path.join(process.cwd(), 'article-sitemap.xml'),
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`, 'utf-8');
 
   // نحذف مجلد أي مقال كنا ولّدناه بتشغيل سابق وما عاد موجوداً أو منشوراً الآن —
   // بدون هذا، حذف مقال من لوحة التحكم ما كان يحذف ملفه الثابت أبداً.

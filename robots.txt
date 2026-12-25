@@ -9,3 +9,4 @@ Disallow: /en/account/
 Disallow: /en/signup/
 
 Sitemap: https://bewoduh.com/sitemap.xml
+Sitemap: https://bewoduh.com/article-sitemap.xml

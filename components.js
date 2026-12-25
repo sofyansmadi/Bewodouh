@@ -436,7 +436,7 @@ class DynamicArticles extends HTMLElement {
 
     this.innerHTML = data.map(art => `
       <a href="${appHref('/' + art.slug + '/')}" class="article-card" data-cat="${art.filter_key}">
-        <div class="card-visual"><img src="${art.hero_image_url}" alt="${art.hero_image_alt}" loading="lazy"></div>
+        <div class="card-visual"><img src="${(art.hero_image_url || '').replace('w=1400', 'w=700')}" alt="${art.hero_image_alt}" loading="lazy" decoding="async"></div>
         <div class="card-body">
           <span class="card-tag">${art.tag_label}</span>
           <h3>${art.title}</h3>
