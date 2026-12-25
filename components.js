@@ -428,7 +428,7 @@ class DynamicArticles extends HTMLElement {
 
     const { data, error } = await supabaseClient
       .from('articles')
-      .select('*')
+      .select('slug,title,meta_description,tag_label,filter_key,hero_image_url,hero_image_alt,read_time')
       .eq('is_published', true)
       .order('sort_order', { ascending: true });
 
