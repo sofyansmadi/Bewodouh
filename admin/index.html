@@ -1286,6 +1286,15 @@ async function linkSpecialistToPortal(specialistId, email){
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const APP_BUCKET = 'specialist-applications';
 const APP_STATUS_LABELS = { pending: 'قيد المراجعة', approved: 'مقبول', rejected: 'مرفوض' };
+// فرز مزاولة المهنة (يحدده المشرف بعد فتح المستندات)
+const LICENSE_LABELS = { unreviewed: 'لسا ما انفرز', licensed: 'عنده مزاولة', not_licensed: 'ما عنده مزاولة', incomplete: 'ناقص مستندات' };
+const LICENSE_COLORS = { unreviewed: '#6b7280', licensed: '#1b7f4b', not_licensed: '#b42318', incomplete: '#b45309' };
+function licenseOptions(){
+  const n = {};
+  appState.data.forEach(a => { n[a.license_status] = (n[a.license_status] || 0) + 1; });
+  return '<option value="all">المزاولة: الكل</option>' + Object.entries(LICENSE_LABELS)
+    .map(([v, l]) => `<option value="${v}"${appState.filter.license === v ? ' selected' : ''}>${l} (${n[v] || 0})</option>`).join('');
+}
 
 // تحويل اسم الدولة المكتوب بحرية (عربي/إنجليزي/أخطاء إملائية) إلى رمز دولة لعرض العلم
 const COUNTRY_RULES = [
@@ -1329,7 +1338,7 @@ const flagImg = (code, cls) => code
   ? `<img ${cls ? `class="${cls}" ` : ''}src="https://flagcdn.com/w40/${code}.png" srcset="https://flagcdn.com/w80/${code}.png 2x" alt="" loading="lazy" onerror="this.style.display='none'">`
   : '';
 
-const appState = { data: [], byId: {}, linked: {}, portal: {}, photos: {}, filter: { status: 'all', type: 'all', country: 'all', q: '' } };
+const appState = { data: [], byId: {}, linked: {}, portal: {}, photos: {}, filter: { status: 'all', type: 'all', country: 'all', license: 'all', q: '' } };
 const APP_CHIPS = [['all', 'الكل'], ['pending', 'قيد المراجعة'], ['approved', 'مقبول'], ['rejected', 'مرفوض']];
 const appStatusClass = (st) => 'st-' + (APP_STATUS_LABELS[st] ? st : 'pending');
 
@@ -1391,6 +1400,7 @@ function buildAppsShell(){
         <option value="coach"${appState.filter.type === 'coach' ? ' selected' : ''}>مدرب مهارات حياة</option>
       </select>
       <select id="appCountryFilter">${countryOpts}</select>
+      <select id="appLicenseFilter">${licenseOptions()}</select>
       <span class="app-count" id="appCount"></span>
     </div>
     <div class="app-tiles" id="appTiles"></div>`;
@@ -1403,6 +1413,7 @@ function buildAppsShell(){
   document.getElementById('appSearch').addEventListener('input', (e) => { appState.filter.q = e.target.value; renderAppTiles(); });
   document.getElementById('appTypeFilter').addEventListener('change', (e) => { appState.filter.type = e.target.value; renderAppTiles(); });
   document.getElementById('appCountryFilter').addEventListener('change', (e) => { appState.filter.country = e.target.value; renderAppTiles(); });
+  document.getElementById('appLicenseFilter').addEventListener('change', (e) => { appState.filter.license = e.target.value; renderAppTiles(); });
   renderAppTiles();
 }
 
@@ -1413,6 +1424,7 @@ function renderAppTiles(){
     if (f.status !== 'all' && a.status !== f.status) return false;
     if (f.type !== 'all' && (f.type === 'specialist') !== (a.applicant_type === 'specialist')) return false;
     if (f.country !== 'all' && (countryInfo(a.country).code || 'xx') !== f.country) return false;
+    if (f.license !== 'all' && a.license_status !== f.license) return false;
     if (q && !normAr([a.full_name, a.specialty, a.email, a.country, a.phone].join(' ')).includes(q)) return false;
     return true;
   });
@@ -1436,6 +1448,7 @@ function renderAppTiles(){
         <div class="ty">${a.applicant_type === 'specialist' ? 'أخصائي نفسي' : 'مدرب مهارات حياة'}</div>
         <div class="sp">${esc(a.specialty)}</div>
         <div class="mt">${esc(ci.label)} · ${date}</div>
+        <div class="mt" style="color:${LICENSE_COLORS[a.license_status]}; font-weight:700;">${LICENSE_LABELS[a.license_status]}</div>
         ${sp ? `<div class="tm">${sp.is_published ? 'منشور في الفريق ✓' : 'في الفريق (مخفي)'}</div>` : ''}
       </div>
     </article>`;
@@ -1506,6 +1519,10 @@ function openAppModal(id){
     </div>
     <div class="app-bio">${esc(a.bio)}</div>
     <div class="app-docs" data-docs-for="${esc(a.id)}"><button type="button" class="btn-secondary" data-show-docs="${esc(a.id)}">عرض الشهادات والمستندات</button></div>
+    <div style="margin:14px 0; display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+      <b>المزاولة:</b>
+      ${Object.entries(LICENSE_LABELS).map(([v, l]) => `<button type="button" class="btn-secondary" data-license="${v}" data-app="${esc(a.id)}" style="${a.license_status === v ? `background:${LICENSE_COLORS[v]}; border-color:${LICENSE_COLORS[v]}; color:#fff;` : ''}">${l}</button>`).join('')}
+    </div>
     <div class="app-actions">
       ${publishHtml}
       <select class="app-status-select" data-app-id="${esc(a.id)}" style="border:1px solid var(--fog-dim); border-radius:8px; padding:8px 10px; font-family:inherit;">${statusOptions}</select>
@@ -1563,6 +1580,21 @@ function wireAppDetails(root){
   });
   root.querySelectorAll('[data-approve-app]').forEach(btn => {
     btn.addEventListener('click', () => approveAndPublish(byId[btn.dataset.approveApp], btn));
+  });
+
+  root.querySelectorAll('[data-license]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const app = byId[btn.dataset.app], value = btn.dataset.license;
+      const { data: saved, error } = await supabaseClient.from('specialist_applications').update({ license_status: value }).eq('id', app.id).select('id');
+      if (error || !saved.length) { alert('تعذّر حفظ الفرز.'); console.error(error); return; }
+      app.license_status = value;
+      root.querySelectorAll('[data-license]').forEach(b => {
+        const on = b.dataset.license === value;
+        b.style.background = on ? LICENSE_COLORS[value] : ''; b.style.borderColor = on ? LICENSE_COLORS[value] : ''; b.style.color = on ? '#fff' : '';
+      });
+      document.getElementById('appLicenseFilter').innerHTML = licenseOptions();
+      renderAppTiles();
+    });
   });
 
   root.querySelectorAll('.app-status-select').forEach(sel => {
