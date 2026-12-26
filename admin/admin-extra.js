@@ -75,7 +75,7 @@
     { id: 'payouts', label: 'مستحقات الأخصائيين', perm: 'bookings', after: 'sessions' },
     { id: 'feedback', label: 'آراء المستفيدين', perm: 'bookings', after: 'payouts' },
     { id: 'support', label: 'تذاكر الدعم', perm: 'team', after: 'feedback' },
-    { id: 'contracts', label: 'عقود الأخصائيين', perm: 'team', after: 'support' },
+    { id: 'contracts', label: 'عقود وملفات الأخصائيين', perm: 'team', after: 'support' },
     { id: 'banner', label: 'بانر الرئيسية', perm: 'pages', after: 'promos' },
     { id: 'investors', label: 'المستثمرون والشركاء', perm: 'super', after: 'admins' },
   ];
@@ -1392,26 +1392,56 @@
   // نفتح نافذة قبل الانتظار حتى لا يمنعها المتصفح
   const ctOpen = async (body) => { const w = window.open('', '_blank'); const r = await ctCall(body); if (r.url && w) w.location = r.url; else { if (w) w.close(); alert('تعذّر فتح الملف.'); } };
   let ctFilter = 'all';
+  const DOC_AR = { photo: 'الصورة الشخصية', identity: 'الهوية / جواز السفر', experience: 'شهادات الخبرة', profile_word: 'ملف التعريف (Word)', academic: 'الشهادات الأكاديمية' };
+  let ctFiles = null; // الأخصائي المفتوحة ملفاته
+  // قاعدة البيانات بترجّع ١٠٠٠ صف بالطلب الواحد، فبنقرأ على دفعات
+  async function fetchAll(table, cols, order) {
+    const out = [];
+    for (let from = 0; ; from += 1000) {
+      const r = await sb().from(table).select(cols).order(order).range(from, from + 999);
+      if (r.error) return r;
+      out.push(...r.data);
+      if (r.data.length < 1000) return { data: out };
+    }
+  }
   async function loadContracts() {
-    const el = $('tab-contracts'), head = '<h2 class="section-title">عقود الأخصائيين</h2>';
+    const el = $('tab-contracts'), head = '<h2 class="section-title">عقود وملفات الأخصائيين</h2>';
     el.innerHTML = head + '<p class="section-sub">جارٍ التحميل...</p>';
-    const [cfg, sp, acc, rows, base] = await Promise.all([
+    const [cfg, sp, acc, rows, base, nums, files] = await Promise.all([
       sb().from('contract_settings').select('*').single(),
       sb().from('specialists').select('id, full_name, is_published').order('full_name').limit(1000),
       sb().from('specialist_accounts').select('specialist_id, email').limit(1000),
       sb().from('provider_contracts').select('*').order('signed_at', { ascending: false }).limit(2000),
       ctCall({ action: 'admin_url' }),
+      fetchAll('specialist_numbers', 'specialist_id, employee_no', 'specialist_id'),
+      fetchAll('specialist_documents', '*', 'id'),
     ]);
-    if (cfg.error || sp.error || rows.error) { el.innerHTML = head + '<p class="section-sub">تعذّر التحميل.</p>'; console.error(cfg.error || sp.error || rows.error); return; }
+    const bad = cfg.error || sp.error || rows.error || nums.error || files.error;
+    if (bad) { el.innerHTML = head + '<p class="section-sub">تعذّر التحميل.</p>'; console.error(bad); return; }
+    const num = Object.fromEntries(nums.data.map(n => [n.specialist_id, n.employee_no]));
+    const docs = {}; files.data.forEach(d => { (docs[d.specialist_id] = docs[d.specialist_id] || []).push(d); });
+    const kinds = (id) => Object.keys(DOC_AR).filter(k => (docs[id] || []).some(d => d.kind === k)).length;
+    const no = (id) => (num[id] === undefined ? '' : String(num[id]).padStart(3, '0'));
     const c = cfg.data, hasBase = !!base.url;
     const mail = Object.fromEntries((acc.data || []).map(a => [a.specialist_id, a.email]));
     const signed = {}; rows.data.filter(r => r.version === c.version).forEach(r => { signed[r.specialist_id || r.id] = r; });
     const known = new Set((sp.data || []).map(x => x.id));
-    const all = (sp.data || []).filter(x => x.is_published || signed[x.id]).map(x => ({ name: x.full_name, email: mail[x.id] || '', r: signed[x.id] }))
-      .concat(Object.entries(signed).filter(([k]) => !known.has(k)).map(([, r]) => ({ name: r.full_name, email: r.email, r })));
+    const all = (sp.data || []).filter(x => x.is_published || signed[x.id] || docs[x.id]).map(x => ({ id: x.id, name: x.full_name, email: mail[x.id] || '', r: signed[x.id] }))
+      .concat(Object.entries(signed).filter(([k]) => !known.has(k)).map(([, r]) => ({ id: r.specialist_id, name: r.full_name, email: r.email, r })));
+    // اللي إلهم رقم وظيفي أولاً وبالترتيب
+    all.sort((a, b) => (num[a.id] === undefined ? 1e9 : num[a.id]) - (num[b.id] === undefined ? 1e9 : num[b.id]));
     const done = all.filter(x => x.r), wait = all.filter(x => !x.r);
-    const list = ctFilter === 'signed' ? done : ctFilter === 'wait' ? wait : all;
+    const full = all.filter(x => kinds(x.id) === 5), withFiles = all.filter(x => docs[x.id]);
+    const list = ctFilter === 'signed' ? done : ctFilter === 'wait' ? wait : ctFilter === 'files' ? withFiles : all;
     const day = (iso) => new Date(iso).toLocaleDateString(AR, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Amman' });
+    const open = all.find(x => x.id === ctFiles);
+    const panel = open ? `<div id="ctPanel" style="border:1.5px solid var(--fog-dim); border-radius:14px; padding:14px 18px; margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; gap:10px; align-items:center;"><b>ملفات ${esc(open.name)}${no(open.id) ? ` — رقم ${no(open.id)}` : ''}</b><button type="button" class="btn-secondary" id="ctPanelX">إغلاق</button></div>
+        ${Object.entries(DOC_AR).map(([k, label]) => { const l = (docs[open.id] || []).filter(d => d.kind === k);
+          return `<div style="border-top:1px solid var(--fog-dim); padding:8px 0; margin-top:8px;"><b style="font-size:13.5px;">${label}</b> ${l.length ? '' : '<span class="kx-st" style="--c:#8A6D1D; --bg:#FBF3DA;">ناقص</span>'}
+            ${l.map(d => `<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:6px;"><bdi style="flex:1; min-width:180px; word-break:break-word; font-size:13px;">${esc(d.file_name)}</bdi><span style="font-size:12px;">${day(d.created_at)}</span>
+              <button type="button" class="btn-secondary" data-fv="${d.id}">عرض</button><button type="button" class="btn-secondary" data-fd="${d.id}">تنزيل</button></div>`).join('')}</div>`; }).join('')}
+      </div>` : '';
     el.innerHTML = head + `<p class="section-sub">العقد ${esc(c.version)} — الأخصائي بيقرأه وبيعبي بياناته وبيوقّعه من بوابته.</p>
       <div style="border:1px solid var(--fog-dim); border-radius:14px; padding:14px 18px; margin-bottom:14px; line-height:2;">
         <div><b>١. نسختك الموقّعة:</b> ${hasBase ? '<span class="kx-st" style="--c:#2E6B45; --bg:#E8F5EC;">مرفوعة</span> <button type="button" class="btn-secondary" id="ctView">عرض</button>' : '<span class="kx-st" style="--c:#9C3F47; --bg:#FBEAEC;">لسا ما انرفعت</span>'}
@@ -1420,10 +1450,13 @@
           <button type="button" class="btn-secondary" id="ctToggle"${hasBase || c.is_open ? '' : ' disabled'}>${c.is_open ? 'سكّر التوقيع' : 'افتح التوقيع'}</button></div>
         <div><b>٣. تذكير:</b> <button type="button" class="btn-secondary" id="ctRemind"${c.is_open && wait.length ? '' : ' disabled'}>إيميل للي ما وقّعوا (${wait.filter(x => x.email).length})</button> <span id="ctMsg" style="font-size:13px;"></span></div>
       </div>
-      <div class="kx-bar">${[['all', 'الكل', all.length], ['signed', 'وقّعوا', done.length], ['wait', 'ما وقّعوا', wait.length]].map(([k, l, n]) => `<button type="button" class="kx-chip${ctFilter === k ? ' on' : ''}" data-f="${k}">${l}<span class="n">${n}</span></button>`).join('')}</div>
-      <div style="overflow-x:auto;"><table><thead><tr><th>الأخصائي</th><th>البريد</th><th>الحالة</th><th>التاريخ</th><th></th></tr></thead>
-      <tbody>${list.map(x => `<tr><td><b>${esc(x.name)}</b>${x.r && x.r.full_name !== x.name ? `<div style="font-size:12px;">${esc(x.r.full_name)}</div>` : ''}</td><td dir="ltr">${esc(x.email)}</td>
+      ${panel}
+      <p class="section-sub">مكمّلين كل الملفات الخمسة: ${full.length}</p>
+      <div class="kx-bar">${[['all', 'الكل', all.length], ['signed', 'وقّعوا', done.length], ['wait', 'ما وقّعوا', wait.length], ['files', 'رفعوا ملفات', withFiles.length]].map(([k, l, n]) => `<button type="button" class="kx-chip${ctFilter === k ? ' on' : ''}" data-f="${k}">${l}<span class="n">${n}</span></button>`).join('')}</div>
+      <div style="overflow-x:auto;"><table><thead><tr><th>الرقم</th><th>الأخصائي</th><th>البريد</th><th>الحالة</th><th>التاريخ</th><th>الملفات</th><th></th></tr></thead>
+      <tbody>${list.map(x => `<tr><td dir="ltr"><b>${no(x.id)}</b></td><td><b>${esc(x.name)}</b>${x.r && x.r.full_name !== x.name ? `<div style="font-size:12px;">${esc(x.r.full_name)}</div>` : ''}</td><td dir="ltr">${esc(x.email)}</td>
         <td>${x.r ? `<span class="kx-st" style="--c:#2E6B45; --bg:#E8F5EC;">${x.r.method === 'upload' ? 'رفع نسخة — راجعها' : 'وقّع'}</span>` : '<span class="kx-st" style="--c:#8A6D1D; --bg:#FBF3DA;">بانتظاره</span>'}</td><td>${x.r ? day(x.r.signed_at) : ''}</td>
+        <td>${docs[x.id] ? `<button type="button" class="btn-secondary" data-files="${x.id}">${kinds(x.id)}/5 عرض</button>` : '0/5'}</td>
         <td>${x.r ? `<button type="button" class="btn-secondary" data-dl="${x.r.id}">النسخة</button> <button type="button" class="btn-secondary" data-del="${x.r.id}">إلغاء التوقيع</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
     const q = (id) => el.querySelector('#' + id), say = (m) => { q('ctMsg').textContent = m; };
     el.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => { ctFilter = b.dataset.f; loadContracts(); }));
@@ -1432,6 +1465,16 @@
       if (!confirm('إلغاء هذا التوقيع؟ الأخصائي بيقدر يوقّع من جديد. ملف النسخة القديمة بيضل محفوظ بالتخزين.')) return;
       const r = await sb().from('provider_contracts').delete().eq('id', b.dataset.del); if (r.error) { alert('تعذّر الإلغاء.'); console.error(r.error); } loadContracts();
     }));
+    el.querySelectorAll('[data-files]').forEach(b => b.addEventListener('click', async () => { ctFiles = b.dataset.files; await loadContracts(); const p = el.querySelector('#ctPanel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
+    if (q('ctPanelX')) q('ctPanelX').addEventListener('click', () => { ctFiles = null; loadContracts(); });
+    const openDoc = async (id, download) => {
+      const d = files.data.find(x => x.id === id), w = download ? null : window.open('', '_blank');
+      const r = await sb().storage.from('specialist-docs').createSignedUrl(d.file_path, 300, download ? { download: d.file_name } : undefined);
+      if (r.error) { if (w) w.close(); alert('تعذّر فتح الملف.'); console.error(r.error); return; }
+      if (w) w.location = r.data.signedUrl; else window.location.href = r.data.signedUrl;
+    };
+    el.querySelectorAll('[data-fv]').forEach(b => b.addEventListener('click', () => openDoc(b.dataset.fv, false)));
+    el.querySelectorAll('[data-fd]').forEach(b => b.addEventListener('click', () => openDoc(b.dataset.fd, true)));
     if (q('ctView')) q('ctView').addEventListener('click', () => ctOpen({ action: 'admin_url' }));
     if (q('ctBaseUp')) q('ctBaseUp').addEventListener('click', async () => {
       const f = q('ctBase').files[0]; if (!f) { say('اختر الملف أولاً.'); return; }

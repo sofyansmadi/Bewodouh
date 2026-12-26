@@ -122,7 +122,7 @@
     <div style="margin-bottom:18px;"><h1 class="kufi" style="font-size:22px;" id="hello"></h1><div class="muted" id="helloSub"></div><div id="tzBanner"></div></div>
     <nav class="tabs" id="tabs"></nav>
     <div id="tab-overview"></div><div id="tab-upcoming" class="hidden"></div><div id="tab-schedule" class="hidden"></div><div id="tab-chat" class="hidden"></div>
-    <div id="tab-past" class="hidden"></div><div id="tab-cancelled" class="hidden"></div><div id="tab-clients" class="hidden"></div><div id="tab-profile" class="hidden"></div><div id="tab-support" class="hidden"></div><div id="tab-contract" class="hidden"></div>
+    <div id="tab-past" class="hidden"></div><div id="tab-cancelled" class="hidden"></div><div id="tab-clients" class="hidden"></div><div id="tab-profile" class="hidden"></div><div id="tab-support" class="hidden"></div><div id="tab-contract" class="hidden"></div><div id="tab-docs" class="hidden"></div>
   </section>
 </main>
 
@@ -130,7 +130,8 @@
 <script src="/supabase-config.js"></script>
 <script src="/tz-utils.js"></script>
 <script src="/password-reset.js?v=2"></script>
-<script src="/specialist-portal/contract.js?v=1"></script>
+<script src="/specialist-portal/contract.js?v=2"></script>
+<script src="/specialist-portal/docs.js?v=1"></script>
 <script>
 /* بوابة الأخصائيين / Specialists' portal. عربي وإنجليزي من نفس الملف: اللغة من وسم html lang.
    كل الصلاحيات مفروضة من قاعدة البيانات (RLS): الأخصائي يرى حجوزاته المدفوعة والملغاة فقط، ويعدّل جدوله وملفه وملاحظاته فقط.
@@ -179,8 +180,8 @@ $('unlinkedView').innerHTML = `
   <p style="margin:0 0 14px; line-height:1.9;">${t('إن كنت قدّمت طلب الانضمام ببريد آخر فاخرج وادخل بذلك البريد. وإن كان هذا هو بريدك الصحيح فأرسل لنا رسالة واحدة وسنربط حسابك بملفك خلال وقت قصير.', 'If you applied with another email, sign out and sign in with that one. If this is the right email, send us one message and we will link your account to your profile shortly.')}</p>
   <a class="btn full" id="unlinkedWa" target="_blank" rel="noopener" style="display:block; text-align:center; text-decoration:none; margin-bottom:10px;">${t('راسلنا على واتساب', 'Message us on WhatsApp')} ${'+44 7832 339216'}</a>
   <button class="btn2 full" id="unlinkedLogout" type="button">${t('تسجيل الخروج', 'Sign out')}</button>`;
-const TABS = [['overview', t('نظرة عامة', 'Overview')], ['upcoming', t('القادمة والجارية', 'Upcoming & ongoing')], ['schedule', t('جدولي المتاح', 'My availability')], ['chat', t('المحادثات', 'Chats')], ['past', t('الجلسات السابقة', 'Past sessions')], ['cancelled', t('الملغاة', 'Cancelled')], ['clients', t('ملفات المراجعين', 'Client files')], ['profile', t('ملفي وبياناتي', 'My profile & details')], ['support', t('الدعم', 'Support')], ['contract', t('العقد', 'Agreement')]];
-$('tabs').innerHTML = TABS.map(([k, l], i) => `<button class="tab${i ? '' : ' active'}" data-tab="${k}">${l}${k === 'upcoming' ? ' <span class="count" id="cUpcoming">0</span>' : ''}${k === 'chat' ? ' <span class="count hidden" id="cChat">0</span>' : ''}${k === 'contract' ? ' <span class="count hidden">1</span>' : ''}${k === 'support' ? ' <span class="count hidden" id="cSupport">0</span>' : ''}</button>`).join('');
+const TABS = [['overview', t('نظرة عامة', 'Overview')], ['upcoming', t('القادمة والجارية', 'Upcoming & ongoing')], ['schedule', t('جدولي المتاح', 'My availability')], ['chat', t('المحادثات', 'Chats')], ['past', t('الجلسات السابقة', 'Past sessions')], ['cancelled', t('الملغاة', 'Cancelled')], ['clients', t('ملفات المراجعين', 'Client files')], ['profile', t('ملفي وبياناتي', 'My profile & details')], ['support', t('الدعم', 'Support')], ['contract', t('العقد', 'Agreement')], ['docs', t('ملفاتي', 'My documents')]];
+$('tabs').innerHTML = TABS.map(([k, l], i) => `<button class="tab${i ? '' : ' active'}" data-tab="${k}">${l}${k === 'upcoming' ? ' <span class="count" id="cUpcoming">0</span>' : ''}${k === 'chat' ? ' <span class="count hidden" id="cChat">0</span>' : ''}${k === 'contract' ? ' <span class="count hidden">1</span>' : ''}${k === 'docs' ? ' <span class="count hidden"></span>' : ''}${k === 'support' ? ' <span class="count hidden" id="cSupport">0</span>' : ''}</button>`).join('');
 
 /* ---------- auth ---------- */
 function show(view){ ['loginView','unlinkedView','portalView'].forEach(v => $(v).classList.toggle('hidden', v !== view)); $('logoutBtn').classList.toggle('hidden', view === 'loginView'); }
@@ -229,7 +230,7 @@ async function start(){
 }
 function setHello(){
   $('hello').textContent = t('مرحباً ', 'Welcome, ') + ME.full_name;
-  $('helloSub').innerHTML = esc(t('كل الأوقات في البوابة بتوقيت: ', 'All times in the portal are in: ') + tzTxt()) + ' · <a href="#" class="lnk" id="tzChange">' + t('تغيير', 'Change') + '</a>';
+  $('helloSub').innerHTML = (empText() ? `<b>${t('الرقم الوظيفي: ', 'Employee no. ')}<bdi dir="ltr">${empText()}</bdi></b> · ` : '') + esc(t('كل الأوقات في البوابة بتوقيت: ', 'All times in the portal are in: ') + tzTxt()) + ' · <a href="#" class="lnk" id="tzChange">' + t('تغيير', 'Change') + '</a>';
   $('tzChange').addEventListener('click', (e) => { e.preventDefault(); renderTzBanner(true); });
   renderTzBanner(false);
 }
@@ -409,6 +410,7 @@ async function loadAll(){
   renderPayBanner();
   await loadTickets();
   await loadContract();
+  await loadDocs();
 }
 const now = () => Date.now();
 const isCancelled = (b) => b.status === 'ملغى';
@@ -683,7 +685,7 @@ async function pollThread(){
 }
 
 /* ---------- tabs ---------- */
-const RENDER = { overview: renderOverview, upcoming: renderUpcoming, schedule: renderSchedule, chat: renderChat, past: renderPast, cancelled: renderCancelled, clients: renderClients, profile: renderProfile, support: renderSupport, contract: () => renderContract() };
+const RENDER = { overview: renderOverview, upcoming: renderUpcoming, schedule: renderSchedule, chat: renderChat, past: renderPast, cancelled: renderCancelled, clients: renderClients, profile: renderProfile, support: renderSupport, contract: () => renderContract(), docs: () => renderDocs() };
 function openTab(name){
   if (!RENDER[name]) name = 'overview';
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x.dataset.tab === name));

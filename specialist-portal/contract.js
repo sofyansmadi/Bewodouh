@@ -88,6 +88,7 @@ async function renderContract() {
   if (CONTRACT.signed) {
     box.innerHTML = head + `<div class="card"><span class="badge ok">${t('موقّع', 'Signed')}</span>
       <p style="margin:10px 0 14px;">${t('وقّعت العقد بتاريخ ', 'You signed the agreement on ')}${esc(fmtD(CONTRACT.signed.signed_at))}${CONTRACT.signed.method === 'upload' ? t(' (نسخة مرفوعة)', ' (uploaded copy)') : ''}.</p>
+      ${typeof empText === 'function' && empText() ? `<p style="margin:0 0 14px;">${t('رقمك الوظيفي: ', 'Your employee number: ')}<b dir="ltr">${empText()}</b></p>` : ''}
       <a class="btn" id="ctCopy" target="_blank" rel="noopener" style="display:inline-block; text-decoration:none;">${t('تنزيل نسختي', 'Download my copy')}</a></div>`;
     const r = await ctCall({ action: 'my_copy' }); if (r.url) document.getElementById('ctCopy').href = r.url;
     return;
@@ -147,7 +148,7 @@ async function renderContract() {
     for (const k of ['full_name', 'nationality_id', 'residence', 'specialisation', 'qualifications', 'years', 'languages', 'phone']) images[k] = await ctTextPng(details[k]);
     const r = await ctCall({ action: 'sign', details, images, agreed: true });
     if (!r.ok) return fail(ctErr(r.error));
-    await loadContract(); renderContract();
+    await loadContract(); await loadDocs(); setHello(); renderContract();
   });
   document.getElementById('ctUpBtn').addEventListener('click', async (e) => {
     const f = document.getElementById('ctUp').files[0], msg = document.getElementById('ctUpMsg');
@@ -155,6 +156,6 @@ async function renderContract() {
     e.target.disabled = true; msg.className = 'msg'; msg.textContent = t('جارٍ الرفع...', 'Uploading...');
     const r = await ctCall({ action: 'upload', file: await ctFile(f) });
     if (!r.ok) { e.target.disabled = false; msg.className = 'msg err'; msg.textContent = ctErr(r.error); return; }
-    await loadContract(); renderContract();
+    await loadContract(); await loadDocs(); setHello(); renderContract();
   });
 }
