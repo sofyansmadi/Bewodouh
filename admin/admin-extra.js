@@ -75,6 +75,7 @@
     { id: 'payouts', label: 'مستحقات الأخصائيين', perm: 'bookings', after: 'sessions' },
     { id: 'feedback', label: 'آراء المستفيدين', perm: 'bookings', after: 'payouts' },
     { id: 'support', label: 'تذاكر الدعم', perm: 'team', after: 'feedback' },
+    { id: 'contracts', label: 'عقود الأخصائيين', perm: 'team', after: 'support' },
     { id: 'banner', label: 'بانر الرئيسية', perm: 'pages', after: 'promos' },
     { id: 'investors', label: 'المستثمرون والشركاء', perm: 'super', after: 'admins' },
   ];
@@ -962,7 +963,7 @@
   const GROUPS = [
     ['نظرة عامة', ['analytics']],
     ['العمليات اليومية', ['bookings', 'support', 'sessions', 'payouts', 'feedback', 'slots']],
-    ['الأخصائيون', ['team', 'applications']],
+    ['الأخصائيون', ['team', 'applications', 'contracts']],
     ['العملاء', ['users']],
     ['العروض والمحتوى', ['packages', 'promos', 'banner', 'articles', 'static-pages', 'exercises']],
     ['النظام', ['points', 'admins', 'investors']],
@@ -1381,5 +1382,80 @@
     mm.el.querySelectorAll('[data-status]').forEach(b => b.addEventListener('click', () => run(b, () => sb().rpc('support_set_status', { p_ticket: x.id, p_status: b.dataset.status, p_as_admin: true }))));
   }
 
-  const LOADERS = { support: loadSupport, campaigns: loadCampaigns, analytics: loadAnalytics, sessions: loadSessions, payouts: loadPayouts, banner: loadBanner, feedback: loadFeedback, investors: loadInvestors };
+  /* ---------- عقود الأخصائيين ---------- */
+  const ctCall = async (body) => {
+    const { data, error } = await sb().functions.invoke('sign-contract', { body });
+    if (!error) return data;
+    try { return await error.context.json(); } catch (_) { return { error: 'network' }; }
+  };
+  const ctB64 = (f) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(f); });
+  // نفتح نافذة قبل الانتظار حتى لا يمنعها المتصفح
+  const ctOpen = async (body) => { const w = window.open('', '_blank'); const r = await ctCall(body); if (r.url && w) w.location = r.url; else { if (w) w.close(); alert('تعذّر فتح الملف.'); } };
+  let ctFilter = 'all';
+  async function loadContracts() {
+    const el = $('tab-contracts'), head = '<h2 class="section-title">عقود الأخصائيين</h2>';
+    el.innerHTML = head + '<p class="section-sub">جارٍ التحميل...</p>';
+    const [cfg, sp, acc, rows, base] = await Promise.all([
+      sb().from('contract_settings').select('*').single(),
+      sb().from('specialists').select('id, full_name, is_published').order('full_name').limit(1000),
+      sb().from('specialist_accounts').select('specialist_id, email').limit(1000),
+      sb().from('provider_contracts').select('*').order('signed_at', { ascending: false }).limit(2000),
+      ctCall({ action: 'admin_url' }),
+    ]);
+    if (cfg.error || sp.error || rows.error) { el.innerHTML = head + '<p class="section-sub">تعذّر التحميل.</p>'; console.error(cfg.error || sp.error || rows.error); return; }
+    const c = cfg.data, hasBase = !!base.url;
+    const mail = Object.fromEntries((acc.data || []).map(a => [a.specialist_id, a.email]));
+    const signed = {}; rows.data.filter(r => r.version === c.version).forEach(r => { signed[r.specialist_id || r.id] = r; });
+    const known = new Set((sp.data || []).map(x => x.id));
+    const all = (sp.data || []).filter(x => x.is_published || signed[x.id]).map(x => ({ name: x.full_name, email: mail[x.id] || '', r: signed[x.id] }))
+      .concat(Object.entries(signed).filter(([k]) => !known.has(k)).map(([, r]) => ({ name: r.full_name, email: r.email, r })));
+    const done = all.filter(x => x.r), wait = all.filter(x => !x.r);
+    const list = ctFilter === 'signed' ? done : ctFilter === 'wait' ? wait : all;
+    const day = (iso) => new Date(iso).toLocaleDateString(AR, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Amman' });
+    el.innerHTML = head + `<p class="section-sub">العقد ${esc(c.version)} — الأخصائي بيقرأه وبيعبي بياناته وبيوقّعه من بوابته.</p>
+      <div style="border:1px solid var(--fog-dim); border-radius:14px; padding:14px 18px; margin-bottom:14px; line-height:2;">
+        <div><b>١. نسختك الموقّعة:</b> ${hasBase ? '<span class="kx-st" style="--c:#2E6B45; --bg:#E8F5EC;">مرفوعة</span> <button type="button" class="btn-secondary" id="ctView">عرض</button>' : '<span class="kx-st" style="--c:#9C3F47; --bg:#FBEAEC;">لسا ما انرفعت</span>'}
+          ${done.length ? '' : `<input type="file" id="ctBase" accept="application/pdf"><button type="button" class="btn-secondary" id="ctBaseUp">${hasBase ? 'استبدالها' : 'رفعها'}</button>`}</div>
+        <div><b>٢. التوقيع للأخصائيين:</b> ${c.is_open ? '<span class="kx-st" style="--c:#2E6B45; --bg:#E8F5EC;">مفتوح</span>' : '<span class="kx-st" style="--c:#8A6D1D; --bg:#FBF3DA;">مسكّر</span>'}
+          <button type="button" class="btn-secondary" id="ctToggle"${hasBase || c.is_open ? '' : ' disabled'}>${c.is_open ? 'سكّر التوقيع' : 'افتح التوقيع'}</button></div>
+        <div><b>٣. تذكير:</b> <button type="button" class="btn-secondary" id="ctRemind"${c.is_open && wait.length ? '' : ' disabled'}>إيميل للي ما وقّعوا (${wait.filter(x => x.email).length})</button> <span id="ctMsg" style="font-size:13px;"></span></div>
+      </div>
+      <div class="kx-bar">${[['all', 'الكل', all.length], ['signed', 'وقّعوا', done.length], ['wait', 'ما وقّعوا', wait.length]].map(([k, l, n]) => `<button type="button" class="kx-chip${ctFilter === k ? ' on' : ''}" data-f="${k}">${l}<span class="n">${n}</span></button>`).join('')}</div>
+      <div style="overflow-x:auto;"><table><thead><tr><th>الأخصائي</th><th>البريد</th><th>الحالة</th><th>التاريخ</th><th></th></tr></thead>
+      <tbody>${list.map(x => `<tr><td><b>${esc(x.name)}</b>${x.r && x.r.full_name !== x.name ? `<div style="font-size:12px;">${esc(x.r.full_name)}</div>` : ''}</td><td dir="ltr">${esc(x.email)}</td>
+        <td>${x.r ? `<span class="kx-st" style="--c:#2E6B45; --bg:#E8F5EC;">${x.r.method === 'upload' ? 'رفع نسخة — راجعها' : 'وقّع'}</span>` : '<span class="kx-st" style="--c:#8A6D1D; --bg:#FBF3DA;">بانتظاره</span>'}</td><td>${x.r ? day(x.r.signed_at) : ''}</td>
+        <td>${x.r ? `<button type="button" class="btn-secondary" data-dl="${x.r.id}">النسخة</button> <button type="button" class="btn-secondary" data-del="${x.r.id}">إلغاء التوقيع</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
+    const q = (id) => el.querySelector('#' + id), say = (m) => { q('ctMsg').textContent = m; };
+    el.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => { ctFilter = b.dataset.f; loadContracts(); }));
+    el.querySelectorAll('[data-dl]').forEach(b => b.addEventListener('click', () => ctOpen({ action: 'admin_url', id: b.dataset.dl })));
+    el.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
+      if (!confirm('إلغاء هذا التوقيع؟ الأخصائي بيقدر يوقّع من جديد. ملف النسخة القديمة بيضل محفوظ بالتخزين.')) return;
+      const r = await sb().from('provider_contracts').delete().eq('id', b.dataset.del); if (r.error) { alert('تعذّر الإلغاء.'); console.error(r.error); } loadContracts();
+    }));
+    if (q('ctView')) q('ctView').addEventListener('click', () => ctOpen({ action: 'admin_url' }));
+    if (q('ctBaseUp')) q('ctBaseUp').addEventListener('click', async () => {
+      const f = q('ctBase').files[0]; if (!f) { say('اختر الملف أولاً.'); return; }
+      if (f.size > 10 * 1024 * 1024) { say('الملف أكبر من ١٠ ميغا.'); return; }
+      q('ctBaseUp').disabled = true; say('جارٍ الرفع...');
+      const r = await ctCall({ action: 'set_base', file: await ctB64(f) });
+      if (r.ok) loadContracts(); else { q('ctBaseUp').disabled = false; say(r.error === 'bad_pages' ? 'الملف لازم يكون العقد نفسه (١١ صفحة).' : r.error === 'too_big' ? 'هذا الملف ثقيل. اختر الملف اللي اسمه BW-SPA-02-v2.0-base.pdf' : 'تعذّر الرفع.'); }
+    });
+    q('ctToggle').addEventListener('click', async () => {
+      if (!c.is_open && !confirm('فتح التوقيع؟ العقد رح يظهر لكل الأخصائيين ببوابتهم.')) return;
+      const r = await sb().from('contract_settings').update({ is_open: !c.is_open, updated_at: new Date().toISOString() }).eq('id', true);
+      if (r.error) { alert('تعذّر الحفظ.'); console.error(r.error); } loadContracts();
+    });
+    q('ctRemind').addEventListener('click', async () => {
+      if (!confirm('إرسال إيميل تذكير لـ' + wait.filter(x => x.email).length + ' أخصائي ما وقّعوا؟')) return;
+      q('ctRemind').disabled = true; let offset = 0, sent = 0, failed = 0;
+      while (offset !== null) {
+        say('جارٍ الإرسال... ' + sent);
+        const r = await ctCall({ action: 'remind', offset }); if (r.error) { say('توقّف الإرسال بعد ' + sent + '.'); return; }
+        sent += r.sent; failed += r.failed.length; offset = r.next;
+      }
+      say('انبعت ' + sent + (failed ? ' · تعذّر الإرسال لبعضهم (ممكن حد الإرسال اليومي)، جرّب بكرا.' : ''));
+    });
+  }
+
+  const LOADERS = { contracts: loadContracts, support: loadSupport, campaigns: loadCampaigns, analytics: loadAnalytics, sessions: loadSessions, payouts: loadPayouts, banner: loadBanner, feedback: loadFeedback, investors: loadInvestors };
 })();

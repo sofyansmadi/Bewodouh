@@ -122,7 +122,7 @@
     <div style="margin-bottom:18px;"><h1 class="kufi" style="font-size:22px;" id="hello"></h1><div class="muted" id="helloSub"></div><div id="tzBanner"></div></div>
     <nav class="tabs" id="tabs"></nav>
     <div id="tab-overview"></div><div id="tab-upcoming" class="hidden"></div><div id="tab-schedule" class="hidden"></div><div id="tab-chat" class="hidden"></div>
-    <div id="tab-past" class="hidden"></div><div id="tab-cancelled" class="hidden"></div><div id="tab-clients" class="hidden"></div><div id="tab-profile" class="hidden"></div><div id="tab-support" class="hidden"></div>
+    <div id="tab-past" class="hidden"></div><div id="tab-cancelled" class="hidden"></div><div id="tab-clients" class="hidden"></div><div id="tab-profile" class="hidden"></div><div id="tab-support" class="hidden"></div><div id="tab-contract" class="hidden"></div>
   </section>
 </main>
 
@@ -130,6 +130,7 @@
 <script src="/supabase-config.js"></script>
 <script src="/tz-utils.js"></script>
 <script src="/password-reset.js?v=2"></script>
+<script src="/specialist-portal/contract.js?v=1"></script>
 <script>
 /* بوابة الأخصائيين / Specialists' portal. عربي وإنجليزي من نفس الملف: اللغة من وسم html lang.
    كل الصلاحيات مفروضة من قاعدة البيانات (RLS): الأخصائي يرى حجوزاته المدفوعة والملغاة فقط، ويعدّل جدوله وملفه وملاحظاته فقط.
@@ -178,8 +179,8 @@ $('unlinkedView').innerHTML = `
   <p style="margin:0 0 14px; line-height:1.9;">${t('إن كنت قدّمت طلب الانضمام ببريد آخر فاخرج وادخل بذلك البريد. وإن كان هذا هو بريدك الصحيح فأرسل لنا رسالة واحدة وسنربط حسابك بملفك خلال وقت قصير.', 'If you applied with another email, sign out and sign in with that one. If this is the right email, send us one message and we will link your account to your profile shortly.')}</p>
   <a class="btn full" id="unlinkedWa" target="_blank" rel="noopener" style="display:block; text-align:center; text-decoration:none; margin-bottom:10px;">${t('راسلنا على واتساب', 'Message us on WhatsApp')} ${'+44 7832 339216'}</a>
   <button class="btn2 full" id="unlinkedLogout" type="button">${t('تسجيل الخروج', 'Sign out')}</button>`;
-const TABS = [['overview', t('نظرة عامة', 'Overview')], ['upcoming', t('القادمة والجارية', 'Upcoming & ongoing')], ['schedule', t('جدولي المتاح', 'My availability')], ['chat', t('المحادثات', 'Chats')], ['past', t('الجلسات السابقة', 'Past sessions')], ['cancelled', t('الملغاة', 'Cancelled')], ['clients', t('ملفات المراجعين', 'Client files')], ['profile', t('ملفي وبياناتي', 'My profile & details')], ['support', t('الدعم', 'Support')]];
-$('tabs').innerHTML = TABS.map(([k, l], i) => `<button class="tab${i ? '' : ' active'}" data-tab="${k}">${l}${k === 'upcoming' ? ' <span class="count" id="cUpcoming">0</span>' : ''}${k === 'chat' ? ' <span class="count hidden" id="cChat">0</span>' : ''}${k === 'support' ? ' <span class="count hidden" id="cSupport">0</span>' : ''}</button>`).join('');
+const TABS = [['overview', t('نظرة عامة', 'Overview')], ['upcoming', t('القادمة والجارية', 'Upcoming & ongoing')], ['schedule', t('جدولي المتاح', 'My availability')], ['chat', t('المحادثات', 'Chats')], ['past', t('الجلسات السابقة', 'Past sessions')], ['cancelled', t('الملغاة', 'Cancelled')], ['clients', t('ملفات المراجعين', 'Client files')], ['profile', t('ملفي وبياناتي', 'My profile & details')], ['support', t('الدعم', 'Support')], ['contract', t('العقد', 'Agreement')]];
+$('tabs').innerHTML = TABS.map(([k, l], i) => `<button class="tab${i ? '' : ' active'}" data-tab="${k}">${l}${k === 'upcoming' ? ' <span class="count" id="cUpcoming">0</span>' : ''}${k === 'chat' ? ' <span class="count hidden" id="cChat">0</span>' : ''}${k === 'contract' ? ' <span class="count hidden">1</span>' : ''}${k === 'support' ? ' <span class="count hidden" id="cSupport">0</span>' : ''}</button>`).join('');
 
 /* ---------- auth ---------- */
 function show(view){ ['loginView','unlinkedView','portalView'].forEach(v => $(v).classList.toggle('hidden', v !== view)); $('logoutBtn').classList.toggle('hidden', view === 'loginView'); }
@@ -407,6 +408,7 @@ async function loadAll(){
   if (b.error) console.error('bookings:', b.error);
   renderPayBanner();
   await loadTickets();
+  await loadContract();
 }
 const now = () => Date.now();
 const isCancelled = (b) => b.status === 'ملغى';
@@ -681,7 +683,7 @@ async function pollThread(){
 }
 
 /* ---------- tabs ---------- */
-const RENDER = { overview: renderOverview, upcoming: renderUpcoming, schedule: renderSchedule, chat: renderChat, past: renderPast, cancelled: renderCancelled, clients: renderClients, profile: renderProfile, support: renderSupport };
+const RENDER = { overview: renderOverview, upcoming: renderUpcoming, schedule: renderSchedule, chat: renderChat, past: renderPast, cancelled: renderCancelled, clients: renderClients, profile: renderProfile, support: renderSupport, contract: () => renderContract() };
 function openTab(name){
   if (!RENDER[name]) name = 'overview';
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x.dataset.tab === name));
