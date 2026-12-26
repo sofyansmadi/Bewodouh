@@ -1453,7 +1453,7 @@
         const r = await ctCall({ action: 'remind', offset }); if (r.error) { say('توقّف الإرسال بعد ' + sent + '.'); return; }
         sent += r.sent; failed += r.failed.length; offset = r.next;
       }
-      say('انبعت ' + sent + (failed ? ' · تعذّر الإرسال لبعضهم (ممكن حد الإرسال اليومي)، جرّب بكرا.' : ''));
+      say(!sent && !failed ? 'كل اللي ما وقّعوا تذكّروا خلال آخر ٢٠ ساعة.' : 'انبعت ' + sent + (failed ? ' · تعذّر الإرسال لبعضهم (ممكن حد الإرسال اليومي)، جرّب بكرا.' : ''));
     });
   }
 
