@@ -546,7 +546,7 @@
      3) مستحقات الأخصائيين
      ===================================================================== */
   let payMonth = '';
-  const PAY_METHOD_AR = { vodafone_cash: 'فودافون كاش', cliq: 'كليك', whish: 'ويش', western_union: 'ويسترن يونيون', moneygram: 'موني غرام', wallet: 'محفظة إلكترونية', exchange: 'محل صرافة', other: 'طريقة أخرى' };
+  const PAY_METHOD_AR = { vodafone_cash: 'فودافون كاش', instapay: 'إنستاباي', orange_cash: 'أورنج كاش', etisalat_cash: 'اتصالات كاش', we_pay: 'وي باي', cliq: 'كليك', whish: 'ويش', western_union: 'ويسترن يونيون', moneygram: 'موني غرام', wallet: 'محفظة إلكترونية', exchange: 'محل صرافة', other: 'طريقة أخرى' };
   const PAY_COUNTRY_AR = { eg: 'مصر', jo: 'الأردن', lb: 'لبنان', sa: 'السعودية', tr: 'تركيا', sy: 'سوريا', ps: 'فلسطين', om: 'عُمان', ae: 'الإمارات', kw: 'الكويت', bh: 'البحرين', qa: 'قطر', iq: 'العراق', tn: 'تونس', dz: 'الجزائر', ma: 'المغرب', es: 'إسبانيا', it: 'إيطاليا', xx: 'دولة أخرى' };
   function payCell(i) {
     if (!i) return '<span style="color:var(--alert); font-size:12.5px;">ما عبّاها</span>';

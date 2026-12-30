@@ -257,11 +257,19 @@ function renderTzBanner(force){
 
 /* ---------- طريقة استلام الأتعاب (خاصة: يراها صاحبها والإدارة المالية فقط) ---------- */
 let PAYOUT = null;
-// مصر والأردن ولبنان: طريقة واحدة. باقي الدول: يخبرنا بالمتاح عنده غير التحويل البنكي
+// الأردن ولبنان: طريقة واحدة. مصر: يختار من القائمة. باقي الدول: يخبرنا بالمتاح عنده غير التحويل البنكي
 const PAY_FIXED = {
-  eg: ['vodafone_cash', t('فودافون كاش', 'Vodafone Cash'), t('رقم محفظة فودافون كاش (١١ رقماً تبدأ بـ 01)', 'Vodafone Cash wallet number (11 digits, starting with 01)')],
   jo: ['cliq', t('كليك', 'CliQ'), t('الاسم المستعار (Alias) أو رقم الموبايل المربوط بكليك', 'CliQ alias or linked mobile number')],
   lb: ['whish', t('ويش', 'Whish Money'), t('رقم الموبايل المسجّل بويش (مع رمز الدولة)', 'Whish mobile number (with country code)')],
+};
+// لمصر: [اسم الطريقة، عنوان خانة الرقم]
+const PAY_EG = {
+  vodafone_cash: [t('فودافون كاش', 'Vodafone Cash'), t('رقم محفظة فودافون كاش (١١ رقماً تبدأ بـ 01)', 'Vodafone Cash wallet number (11 digits, starting with 01)')],
+  instapay: [t('إنستاباي', 'InstaPay'), t('عنوان إنستاباي (name@instapay) أو رقم الموبايل المربوط به', 'InstaPay address (name@instapay) or linked mobile number')],
+  orange_cash: [t('أورنج كاش', 'Orange Cash'), t('رقم محفظة أورنج كاش (١١ رقماً تبدأ بـ 01)', 'Orange Cash wallet number (11 digits, starting with 01)')],
+  etisalat_cash: [t('اتصالات كاش (e& money)', 'Etisalat Cash (e& money)'), t('رقم محفظة اتصالات كاش (١١ رقماً تبدأ بـ 01)', 'Etisalat Cash wallet number (11 digits, starting with 01)')],
+  we_pay: [t('وي باي', 'WE Pay'), t('رقم محفظة وي باي (١١ رقماً تبدأ بـ 01)', 'WE Pay wallet number (11 digits, starting with 01)')],
+  other: [t('طريقة أخرى (غير التحويل البنكي)', 'Another method (not a bank transfer)'), t('رقم الموبايل أو المحفظة أو المعرّف', 'Mobile, wallet number or ID')],
 };
 const PAY_BEST = { western_union: t('ويسترن يونيون', 'Western Union'), moneygram: t('موني غرام', 'MoneyGram'), wallet: t('محفظة إلكترونية', 'Mobile / e-wallet'), exchange: t('حوالة عبر محل صرافة', 'Transfer via an exchange office'), other: t('طريقة أخرى', 'Other') };
 const PAY_COUNTRIES = {
@@ -288,6 +296,21 @@ function wirePayCard(){
   const fill = () => {
     const c = country.value, box = $('payFields'), p = PAYOUT && PAYOUT.country_code === c ? PAYOUT : {};
     if (!c) { box.innerHTML = ''; return; }
+    if (c === 'eg') {
+      const m0 = PAY_EG[p.method] ? p.method : 'vodafone_cash';
+      box.innerHTML = `<div class="field"><label for="payEg">${t('طريقة التحويل', 'Transfer method')}</label><select id="payEg" class="inp" required>${Object.entries(PAY_EG).map(([k, v]) => `<option value="${k}"${k === m0 ? ' selected' : ''}>${esc(v[0])}</option>`).join('')}</select></div>`
+        + input('payProvider', t('اسم الطريقة', 'Method name'), m0 === 'other' ? p.provider : '')
+        + input('payAccount', PAY_EG[m0][1], p.account, 'required minlength="3" dir="ltr" autocomplete="off"')
+        + input('payHolder', t('اسم صاحب الحساب أو المحفظة كما هو مسجّل', 'Account or wallet holder name, as registered'), p.holder_name, 'required minlength="3"');
+      const m = $('payEg');
+      const sync = () => {
+        const other = m.value === 'other';
+        $('payProvider').closest('.field').classList.toggle('hidden', !other); $('payProvider').required = other;
+        document.querySelector('label[for="payAccount"]').textContent = PAY_EG[m.value][1];
+      };
+      m.addEventListener('change', () => { $('payAccount').value = m.value === p.method ? p.account : ''; sync(); }); sync();
+      return;
+    }
     const fx = PAY_FIXED[c];
     if (fx) {
       box.innerHTML = `<p style="margin:0 0 14px;">${t('طريقة التحويل:', 'Transfer method:')} <b>${fx[1]}</b></p>`
@@ -311,11 +334,14 @@ function wirePayCard(){
     e.preventDefault(); const msg = $('payMsg'), btn = e.target.querySelector('button[type=submit]'); msg.className = 'msg'; msg.textContent = '';
     const c = country.value, fx = PAY_FIXED[c], val = (id) => ($(id) ? $(id).value.trim() : '') || null;
     let account = latinDigits($('payAccount').value);
-    if (c === 'eg') {
-      account = account.replace(/[\s\-()]/g, '').replace(/^(\+20|0020|20(?=1))/, '0');
-      if (!/^01\d{9}$/.test(account)) { msg.className = 'msg err'; msg.textContent = t('رقم فودافون كاش لازم يكون ١١ رقماً ويبدأ بـ 01.', 'A Vodafone Cash number is 11 digits starting with 01.'); return; }
+    const egm = c === 'eg' ? $('payEg').value : null;
+    if (egm && egm !== 'other') {
+      const num = account.replace(/[\s\-()]/g, '').replace(/^(\+20|0020|20(?=1))/, '0');
+      if (egm === 'instapay' && account.includes('@')) account = account.replace(/\s/g, '');
+      else if (/^01\d{9}$/.test(num)) account = num;
+      else { msg.className = 'msg err'; msg.textContent = egm === 'instapay' ? t('اكتب عنوان إنستاباي (فيه @) أو رقم موبايل من ١١ رقماً يبدأ بـ 01.', 'Enter your InstaPay address (with @) or an 11-digit mobile number starting with 01.') : t('رقم المحفظة لازم يكون ١١ رقماً ويبدأ بـ 01.', 'A wallet number is 11 digits starting with 01.'); return; }
     }
-    const row = { specialist_id: ME.id, country_code: c, method: fx ? fx[0] : $('payBest').value, account, holder_name: $('payHolder').value.trim(), provider: val('payProvider'), city: fx ? null : val('payCity'), note: fx ? null : val('payNote') };
+    const row = { specialist_id: ME.id, country_code: c, method: egm || (fx ? fx[0] : $('payBest').value), account, holder_name: $('payHolder').value.trim(), provider: egm && egm !== 'other' ? null : val('payProvider'), city: fx || egm ? null : val('payCity'), note: fx || egm ? null : val('payNote') };
     btn.disabled = true;
     const { error } = await sb.from('specialist_payout_info').upsert(row, { onConflict: 'specialist_id' });
     btn.disabled = false;
